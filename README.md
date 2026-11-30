@@ -1,2 +1,253 @@
-# Gadget_taf_template
-TAF template for the Gadget model
+# TAF template for a Gadget3 assessment
+
+This is a template for a stock assessment with
+[Gadget3](https://gadget-framework.github.io/gadget3/) using the TAF
+(Transparent Assessment Framework). It follows the
+[SAM TAF template](https://github.com/ices-tools-dev/sam_taf_template): the
+same steps, folder layout and output tables, so the SAG and ASD upload files,
+their DATSU checks and the forecast report are written the same way.
+
+The example is a **simulated stock**, so the template holds no real data. The
+fit can be checked against the simulated truth (`boot/data/g3_data_truth.csv`).
+
+## Flow
+
+``` mermaid
+flowchart TD
+  A[("<b>boot/initial/data</b><br/>g3_data (CSV), maturity,<br/>reference points, TAC, stock info")]
+  B[("<b>boot/data</b>")]
+  C[("<b>data</b><br/>g3_data.rds, catch, survey index")]
+  D[("<b>model</b><br/>iterative reweighting, fit, retrospective,<br/>leave-one-out, jitter, forecast")]
+  E[("<b>output</b><br/>result and forecast tables,<br/>FLStock, SAG and ASD upload files")]
+  F[("<b>report</b><br/>plots, rounded tables")]
+  U("utilities_model_G3.R<br/>(model definition)")
+  P0("taf.boot()")
+  P1("data.R")
+  P2("model.R")
+  P3("output.R")
+  P4("report.R")
+  A --> P0 --> B --> P1 --> C --> P2 --> D --> P3 --> E --> P4 --> F
+  U -.-> P2
+  U -.-> P3
+  B -.-> P2
+  B -.-> P3
+  C -.-> P3
+  C -.-> P4
+  D -.-> P4
+  classDef boot fill:#cfd6e0,stroke:#8a96a8,color:#1f2933
+  classDef data fill:#bcd4f0,stroke:#6f95c4,color:#1f2933
+  classDef model fill:#b6e0d6,stroke:#5fa596,color:#1f2933
+  classDef output fill:#c8e6b5,stroke:#7cad62,color:#1f2933
+  classDef report fill:#f3d9a6,stroke:#c9a35a,color:#1f2933
+  class A,B boot
+  class C data
+  class D model
+  class E output
+  class F report
+```
+
+Cylinders are data (folder names in bold), rounded boxes are the steps that
+read and write them. Dashed arrows: a step also reads an earlier folder or the
+model definition. Data only flow forwards.
+
+## Running
+
+``` r
+library(TAF)
+install.packages(deps(installed = FALSE),
+                 repos = c("https://gadget-framework.r-universe.dev",
+                           "https://ices-tools-prod.r-universe.dev",
+                           "https://flr.r-universe.dev",
+                           "https://cloud.r-project.org"))
+remotes::install_github(c("gadget-framework/gadgetutils",
+                          "gadget-framework/gadgetplots"))
+taf.boot()
+source.all()
+```
+
+gadgetutils and gadgetplots are only on GitHub, so `deps()` cannot install
+them. TMB compiles the model, so a C++ toolchain is needed (Rtools on Windows,
+the Xcode command line tools on macOS).
+
+The example runs in a few minutes on 8 cores, most of it in the iterative
+reweighting and the retrospective. The parallel runs use `mclapply`, so on
+Windows they run one at a time.
+
+## Software
+
+Tested with:
+
+- gadget3 1.1-0 (CRAN; 1.1-0-999 from gadget-framework.r-universe.dev).
+  Elvarsson BÞ et al. gadget3: Globally applicable Area Disaggregated General
+  Ecosystem Toolbox. <https://gadget-framework.github.io/gadget3/>
+- gadgetutils 3667a21 and gadgetplots f4e04ec (GitHub, gadget-framework)
+- TAF 4.4.0, icesSAG 1.6.6, icesASD 0.0.2, icesDatsuQC 1.2.0, FLCore 2.6.34
+
+## Details
+
+Each step runs its own scripts, which read data and write the next folder.
+
+### The model: utilities_model_G3.R
+
+A Gadget3 model is R code, not a configuration file, so the model definition
+is a script that the model, output and report steps source:
+
+- `g3_settings`: years, steps, ages, length groups, Fbar ages, projection
+  years, optimiser settings, and the grouping of likelihood components in the
+  iterative reweighting.
+- `g3_model_actions()`: stock, fleets and likelihood components. The example
+  is a single stock with half-year steps, a commercial fleet with landings
+  data, and a survey fitted to length distributions, an age-length key and
+  three length-group indices.
+- `g3_model_params()`: starting values, bounds and which parameters are
+  estimated.
+- `g3_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
+  and F at age, and the yearly recruitment, SSB, total biomass, catch and
+  Fbar, from the model's detailed report. The model is length based, so F at
+  age is `-log(1 - C/N)` from catch and numbers at age, and SSB uses the
+  maturity ogive by length in `boot/data/maturity.csv`.
+
+The commercial fleet uses `g3a_predate_catchability_project()`: landings in
+data years, and a harvest rate by year (`comm.hr.<year>`) in projection years.
+Recruitment in projection years is a parameter by year
+(`fish.rec.proj.<year>`). The forecast sets both.
+
+### data.R
+
+``` mermaid
+flowchart TD
+  A[("<b>boot/data/g3_data</b><br/>one CSV per data set")]
+  S("data_G3.R")
+  B[("<b>data</b><br/>g3_data.rds, catch.csv, survey_index.csv")]
+  A --> S --> B
+  classDef boot fill:#cfd6e0,stroke:#8a96a8,color:#1f2933
+  classDef data fill:#bcd4f0,stroke:#6f95c4,color:#1f2933
+  class A boot
+  class B data
+```
+
+Each CSV in `boot/data/g3_data` is one data set, named after the file:
+
+| File | Columns | Used as |
+|---|---|---|
+| `landings_<fleet>.csv` | year, step, weight (kg) | landings of the fleet |
+| `ldist_<fleet>.csv` | year, step, length, number | length distribution |
+| `aldist_<fleet>.csv` | year, step, age, length, number | age-length key |
+| `si_<name>.csv` | year, step, length, number | survey index, one length group |
+
+Length groups are written as intervals, `[10,14)` or `[50,Inf)`, and age groups
+as single ages or `[2,4]`. Gadget3 reads these directly, so the CSVs need no
+attributes. Within a length distribution, write every length group of each
+year and step, with zeros.
+
+### model.R
+
+``` mermaid
+flowchart TD
+  A[("<b>data/</b>g3_data.rds")]
+  C[("<b>boot/data/g3_config/</b>params.csv<br/>(optional starting values)")]
+  S1("model_assessment_G3.R")
+  M1[("<b>model/assessment</b><br/>params, fit, retro_fit,<br/>iterative/, retro/")]
+  R[("<b>boot/data</b><br/>reference_points.csv, tac.csv, maturity.csv")]
+  S2("model_forecast_G3.R")
+  M2[("<b>model/forecast</b><br/>forecast, forecast_F_range")]
+  A --> S1
+  C --> S1
+  S1 --> M1
+  M1 --> S2
+  R --> S2
+  S2 --> M2
+  classDef boot fill:#cfd6e0,stroke:#8a96a8,color:#1f2933
+  classDef data fill:#bcd4f0,stroke:#6f95c4,color:#1f2933
+  classDef model fill:#b6e0d6,stroke:#5fa596,color:#1f2933
+  class C,R boot
+  class A data
+  class M1,M2 model
+```
+
+- **Fit**: `gadgetutils::g3_iterative()` (iterative reweighting) or, with
+  `run_iterative <- FALSE`, a single `g3_optim()` with the weights in the
+  parameters. The script prints the largest gradient as a convergence check.
+- **Diagnostics**: analytical retrospective (`g3_retro()`, 5 years);
+  leave-one-out (`g3_leaveout()`) and jitter (`g3_jitter()`) are off by
+  default, as jitter is in the SAM template.
+- **Forecast**: the fitted model is projected over the intermediate year, the
+  advice year and the year after.
+  - The intermediate year is at Fsq (the SAM template's rule from the last
+    three years of Fbar), capped at the TAC.
+  - For each catch scenario (as in the SAM template), the harvest rate in the
+    advice year is solved with `uniroot` so that Fbar, or SSB at the start of
+    the following year, meets the target. Recruitment in these runs is the
+    geometric mean of `rec.years`.
+  - Each scenario is then rerun `nosim` times with recruitment resampled from
+    `rec.years`. These runs give the probability of SSB below Blim and the
+    intervals in `tab_fc_*.csv`.
+  - The catch options are the deterministic values.
+
+### output.R
+
+| Script | Writes |
+|---|---|
+| `output_assessment_G3.R` | `output/assessment`: tab_summary, natage, fatage, catage, wstock, wcatch, maturity, partab, mohns_rho, retro_summary, liktab, modtab, qtab |
+| `output_forecast_G3.R` | `output/forecast`: tab_fc_\*, catch_options, ssb_blim_prob, Large_F_range_forecast, with the SAM template's names and columns |
+| `output_FLStock_G3.R` | FLStock of the model estimates at age |
+| `output_SAG_G3.R` | `output/sag`: SAG upload file |
+| `output_ASD_G3.R` | `output/asd`: ASD upload file (as in the SAM template) |
+| `output_qc.R` | `output/qc`: DATSU checks of the upload files (the SAM template's script, unchanged) |
+
+### report.R
+
+`report_assessment_G3.R` writes the gadgetplots figures (fit to each data set,
+residuals, growth, selection, likelihood) to `report/assessment/gadgetplots`, and
+writes the stock summary, retrospective and input plots and rounded tables.
+`report_forecast_G3.R` is the SAM template's forecast report.
+
+## Differences from the SAM template
+
+- **No confidence intervals for the assessment.** The SAG file has point
+  estimates only. Intervals would need a bootstrap of the data (resampling
+  survey stations and samples), which needs the raw data. That is usually
+  not something that can go in a public repository, so it is not part of the
+  template.
+- **Forecast uncertainty** comes from recruitment only.
+- **One FLStock.** The model is fitted to length distributions and age-length
+  keys, not to catch at age, so there is no FLStock of input data.
+- **Discards.** The example has none; the catch options put all catch in
+  landings.
+
+## Known issues
+
+- **SAG upload file.** icesSAG 1.6.6 `writeSAG()` overwrites the AA record
+  with the AF records and writes row names. `output_SAG_G3.R` writes the two
+  records itself. The fields are still in icesSAG's order, which is not that
+  of the DATSU SAG format (dataset 126: `Low_Recruitment` before
+  `Recruitment`, and 116 AA fields against icesSAG's 96). So
+  `output/qc/datsu_checks.csv` reports the AA record as not checked and the AF
+  record as failing. The SAM template uses the same `writeSAG()`.
+
+## Adapting the template to a stock
+
+1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
+   above. Then delete `utilities_simulate_example_G3.R`,
+   `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
+2. Edit `utilities_model_G3.R`: settings, stocks (e.g. immature and mature),
+   fleets, likelihood components, starting values and bounds, and the
+   reweighting groups.
+3. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
+   `stock_info.csv`.
+4. In `model_forecast_G3.R`, check `rec.years` and the intermediate-year
+   assumption, and set `nosim` to 1000 for advice.
+5. Optionally put last year's estimates (`output/assessment/partab.csv`,
+   renamed to columns `switch` and `value`) in
+   `boot/initial/data/g3_config/params.csv` as starting values.
+
+## Example
+
+`utilities_simulate_example_G3.R` made the example data, but is not part of
+the assessment. It runs the model of `utilities_model_G3.R` with known
+parameters and a known harvest rate. The data are sampled from that model run:
+- multinomial length and age-length samples;
+- length-group survey indices with lognormal error (CV 0.25).
+
+The fit recovers the simulated stock: SSB and Fbar within 5% of the truth up
+to 2020, and within 20% in the last years, where the data say least.
