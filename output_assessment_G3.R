@@ -29,7 +29,7 @@ report <- function(params) {
 }
 r <- report(params)
 atage <- util_model_atage(r, mat$mat_l50, mat$mat_alpha)
-summ <- g3_model_summary(r, mat$mat_l50, mat$mat_alpha)
+summ <- util_model_summary(r, mat$mat_l50, mat$mat_alpha)
 
 #==================================================================
 # Make tables - assessment
@@ -73,7 +73,7 @@ maturity <- by_year(atage$mat)
 
 # Mohn's rho of the retrospective, lag 0 and 1, as in the SAM template
 retro <- lapply(retro_fit, function(f) {
-  g3_model_summary(report(f$params), mat$mat_l50, mat$mat_alpha)
+  util_model_summary(report(f$params), mat$mat_l50, mat$mat_alpha)
 })
 rho <- function(var, lag) {
   x <- sapply(c(list(summ), retro), function(s) {

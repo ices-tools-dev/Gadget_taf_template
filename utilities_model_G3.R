@@ -424,8 +424,8 @@ util_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings,
 # Yearly summary from a model report: recruitment (numbers recruited in the
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
 # Fbar over g3_settings$fbar_ages
-g3_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings,
-                             env = parent.frame()) {
+util_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings,
+                               env = parent.frame()) {
   a <- util_model_atage(r, mat_l50, mat_alpha, s, env)
   data.frame(
     row.names = NULL,

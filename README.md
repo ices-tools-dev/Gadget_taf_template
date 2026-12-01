@@ -116,13 +116,13 @@ that calls it.
   distributions, an age-length key and three length-group indices.
 - `g3_model_params()`: starting values, bounds and which parameters are
   estimated.
-- `util_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
-  and F at age, and the yearly recruitment, SSB, total biomass, catch and
-  Fbar, from the model's detailed report, summed over the stocks. The model
-  is length based, so F at age is `-log(1 - C/N)` from catch and numbers at
-  age. SSB uses the maturity ogive by length in `boot/data/maturity.csv`,
-  or, in a model with a mature stock (a stock with the name part
-  `maturity = "mat"`), the biomass of the mature stock.
+- `util_model_atage()`, `util_model_summary()`: numbers, weights, maturity,
+  catch and F at age, and the yearly recruitment, SSB, total biomass, catch
+  and Fbar, from the model's detailed report, summed over the stocks. The
+  model is length based, so F at age is `-log(1 - C/N)` from catch and
+  numbers at age. SSB uses the maturity ogive by length in
+  `boot/data/maturity.csv`, or, in a model with a mature stock (a stock with
+  the name part `maturity = "mat"`), the biomass of the mature stock.
 
 A fleet of `model.R` with a step in `g3_settings$survey_steps` is a survey
 fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.

@@ -142,7 +142,7 @@ mat <- data.frame(mat_l50 = 50, mat_alpha = 0.25)
 write.csv(mat, "boot/initial/data/maturity.csv", row.names = FALSE)
 
 # The simulated stock: recruitment, SSB, total biomass, catch and Fbar
-truth_summary <- g3_model_summary(r, mat$mat_l50, mat$mat_alpha, s)
+truth_summary <- util_model_summary(r, mat$mat_l50, mat$mat_alpha, s)
 write.csv(signif(truth_summary, 6), "boot/initial/data/g3_data_truth.csv",
           row.names = FALSE)
 print(truth_summary)

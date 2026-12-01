@@ -87,7 +87,7 @@ project <- function(hr, rec = rep(rec_gm, length(proj_years))) {
   pp$value[paste0("hr.", proj_years)] <- as.list(hr)
   pp$value[paste0(species, ".rec.proj.", proj_years)] <- as.list(rec)
   r <- attributes(model$r_model(pp))
-  g3_model_summary(r, mat$mat_l50, mat$mat_alpha)
+  util_model_summary(r, mat$mat_l50, mat$mat_alpha)
 }
 value <- function(res, var, year) res[[var]][match(year, res$year)]
 
