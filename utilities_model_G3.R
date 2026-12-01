@@ -19,10 +19,6 @@
 taf.library(gadget3) # boot/SOFTWARE.bib
 
 g3_settings <- list(
-  # The harvest rate of a projection year is split among the commercial
-  # fleets by their share of the landings in the last hr_share_years data
-  # years
-  hr_share_years = 1,
   # Survey indices whose slope on the model abundance (log scale) is
   # estimated; the others are proportional (slope 1)
   si_free_slope = character()
@@ -164,13 +160,10 @@ util_model_actions <- function(d, end_year, s = g3_settings,
   # Commercial fleets: landings in data years; in projection years the
   # harvest rate of the year (hr.<year>, a proportion of the suitable biomass
   # a year, spread over the steps by their length) times the fleet's share
-  # (<fleet>.hr_share), set by the forecast
+  # (<fleet>.quota.prop), both set by the forecast
+  hr <- stats::as.formula(call("~", proj_table("hr", 0)))
+  attr(hr, "catchability_unit") <- "harvest-rate-year"
   comm_fleet <- function(f) {
-    hr <- stats::as.formula(call("~", call(
-      "*", proj_table("hr", 0),
-      g3_parameterized(paste0(f, ".hr_share"), value = 1, optimise = FALSE)
-    )))
-    attr(hr, "catchability_unit") <- "harvest-rate-year"
     g3a_predate(
       fleets[[f]], stocks,
       suitabilities = suit,
@@ -179,6 +172,8 @@ util_model_actions <- function(d, end_year, s = g3_settings,
         landings_f = landings(paste0(f, "_landings"),
                               d[[paste0(f, "_landings")]]),
         interim_f = NULL,
+        quota_prop = g3_parameterized("quota.prop", by_predator = TRUE,
+                                      value = 1, optimise = FALSE),
         unit = "biomass"
       )
     )
@@ -259,14 +254,6 @@ util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
   tmb_model <- g3_to_tmb(actions)
   tmb_param <- m$init_params(attr(tmb_model, "parameter_template"), m$stocks)
   if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
-  # Shares of the commercial fleets in the projected harvest rate
-  comm <- util_comm_fleets(m$fleets, m$fleet_settings)
-  share_years <- end_year - seq_len(s$hr_share_years) + 1
-  w <- vapply(comm, function(f) {
-    x <- d[[paste0(f, "_landings")]]
-    sum(x$weight[x$year %in% share_years])
-  }, numeric(1))
-  tmb_param$value[paste0(comm, ".hr_share")] <- as.list(w / sum(w))
   tmb_model <- g3_to_tmb(c(actions, list(g3l_bounds_penalty(tmb_param))))
   list(
     actions = actions,

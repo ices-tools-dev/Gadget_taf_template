@@ -10,8 +10,8 @@
 
 # The fitted model is projected over the intermediate year, the advice year
 # and the year after. The commercial fleets take a harvest rate in each
-# projection year (hr.<year> in utilities_model_G3.R, split among the fleets
-# by their recent landings). For each catch
+# projection year (hr.<year>), split among the fleets by their recent
+# landings (<fleet>.quota.prop). For each catch
 # scenario the harvest rate in the advice year is solved (uniroot) so that
 # Fbar, or SSB at the start of the following year, meets the target, with
 # recruitment at the geometric mean of rec.years. The scenario is then rerun
@@ -48,6 +48,10 @@ stopifnot(project_years == length(proj_years))
 # estimated, so left out); adjust accordingly
 rec.years <- (base.yr - 10):(base.yr - 1)
 
+# Years of landings that split the projected harvest rate among the commercial
+# fleets: each keeps its share of the landings in these years
+share.years <- base.yr
+
 # load reference points, TAC and maturity
 refpts_path <- taf.data.path("reference_points.csv")
 TAC_path <- taf.data.path("tac.csv")
@@ -75,6 +79,15 @@ model <- util_model_build(data, end_year, params = params)
 p <- model$tmb_param
 p$value$project_years <- length(proj_years)
 p$value$report_detail <- 1
+
+# Shares of the commercial fleets in the projected harvest rate
+comm <- util_comm_fleets(fleets, fleet_settings)
+comm_landings <- vapply(comm, function(f) {
+  x <- data[[paste0(f, "_landings")]]
+  sum(x$weight[x$year %in% share.years])
+}, numeric(1))
+p$value[paste0(comm, ".quota.prop")] <-
+  as.list(comm_landings / sum(comm_landings))
 
 species <- g3_species(stocks)
 rec_hist <- unlist(p$value[paste0(species, ".rec.", rec.years)])

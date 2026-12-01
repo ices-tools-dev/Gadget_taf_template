@@ -107,9 +107,8 @@ that calls it.
 
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
 
-- `g3_settings`: the years of landings that split the projected harvest
-  rate among the commercial fleets (`hr_share_years`), and the survey indices
-  with an estimated slope (`si_free_slope`).
+- `g3_settings`: the survey indices with an estimated slope
+  (`si_free_slope`).
 - `util_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
@@ -127,9 +126,10 @@ fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.
 Each catch distribution is fitted to the catch of its fleet.
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
-fleet's share (`<fleet>.hr_share`, its share of the landings in the last
-`g3_settings$hr_share_years` data years). Recruitment in projection years is
-a parameter by year (`<species>.rec.proj.<year>`). The forecast sets both.
+fleet's share (gadget3's `<fleet>.quota.prop`). Recruitment in projection
+years is a parameter by year (`<species>.rec.proj.<year>`). The forecast sets
+all three: each fleet's share is its share of the landings in `share.years`
+(`model_forecast_G3.R`).
 
 ### data.R
 
@@ -277,8 +277,9 @@ writes the stock summary, retrospective and input plots and rounded tables.
    first stock's ages): keep those by stock, or not by age.
 4. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
    `stock_info.csv`.
-5. In `model_forecast_G3.R`, check `rec.years` and the intermediate-year
-   assumption, and set `nosim` to 1000 for advice.
+5. In `model_forecast_G3.R`, check `rec.years`, `share.years` (with several
+   commercial fleets) and the intermediate-year assumption, and set `nosim`
+   to 1000 for advice.
 6. Optionally put last year's estimates (`output/assessment/partab.csv`,
    renamed to columns `switch` and `value`) in
    `boot/initial/data/g3_config/params.csv` as starting values.
