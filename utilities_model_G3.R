@@ -105,7 +105,6 @@ util_model_actions <- function(d, end_year, s = g3_settings,
   m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
-  species <- g3_species(stocks)
   comm <- util_comm_fleets(fleets, m$fleet_settings)
   surveys <- setdiff(names(fleets), comm)
   if (length(comm) == 0) stop("no commercial fleet in data/model.R")
@@ -115,22 +114,15 @@ util_model_actions <- function(d, end_year, s = g3_settings,
          paste(missing, collapse = ", "))
   }
   proj_years <- seq(end_year + 1, length.out = m$project_years)
-  # A parameter for each projection year (g3_param_table is only available
-  # inside model formulas)
-  proj_table <- function(name, value) {
-    substitute(
-      g3_param_table(name, expand.grid(cur_year = years), value = value,
-                     optimise = FALSE),
-      list(name = name, years = proj_years, value = value)
-    )
-  }
 
   # Recruitment by year; in projection years a fixed value per year, set by
   # the forecast (mean or resampled historical recruitment)
   rec <- g3_parameterized(
     "rec", by_stock = TRUE, by_year = TRUE,
     scale = g3_parameterized("rec.scalar", by_stock = TRUE),
-    ifmissing = proj_table(paste0(species, ".rec.proj"), 1)
+    ifmissing = g3_parameterized("rec.proj", by_stock = "species",
+                                 by_year = proj_years, value = 1,
+                                 optimise = FALSE)
   )
 
   # The same actions for each stock. For immature and mature stocks, recruit
@@ -161,7 +153,8 @@ util_model_actions <- function(d, end_year, s = g3_settings,
   # harvest rate of the year (hr.<year>, a proportion of the suitable biomass
   # a year, spread over the steps by their length) times the fleet's share
   # (<fleet>.quota.prop), both set by the forecast
-  hr <- stats::as.formula(call("~", proj_table("hr", 0)))
+  hr <- g3_parameterized("hr", by_year = proj_years, value = 0,
+                         optimise = FALSE, ifmissing = 0)
   attr(hr, "catchability_unit") <- "harvest-rate-year"
   comm_fleet <- function(f) {
     g3a_predate(
