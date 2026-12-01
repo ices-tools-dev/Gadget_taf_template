@@ -107,10 +107,10 @@ that calls it.
 
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
 
-- `g3_settings`: the step of each survey fleet (`survey_steps`), Fbar ages,
-  the years of landings that split the projected harvest rate among the
-  commercial fleets (`hr_share_years`), and the survey indices with an
-  estimated slope (`si_free_slope`).
+- `g3_settings`: the step of each survey fleet (`survey_steps`), the years
+  of landings that split the projected harvest rate among the commercial
+  fleets (`hr_share_years`), and the survey indices with an estimated slope
+  (`si_free_slope`).
 - `util_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
@@ -264,8 +264,8 @@ writes the stock summary, retrospective and input plots and rounded tables.
    large, the initial stock and recruitment are too small for the landings;
    raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
    the stock's known size, lower them.
-3. Edit `utilities_model_G3.R`: settings (the survey fleets' steps, Fbar
-   ages), stock actions and likelihood components.
+3. Edit `utilities_model_G3.R`: settings (e.g. the survey fleets' steps),
+   stock actions and likelihood components.
    For immature and mature stocks, give each its own `g3_stock()` in
    `model.R`, with the species as the first name part and a maturity name
    part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);

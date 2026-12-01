@@ -34,10 +34,13 @@ fish <- g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
   g3s_livesonareas(area) |>
   g3s_age(1L, 12L)
 
+stocks <- list(fish = fish)
+
 # Maximum number of length groups a fish can grow in a time step
 mlgg <- 5
 
-stocks <- list(fish = fish)
+# Ages over which F is averaged (Fbar)
+fbar_ages <- 4:8
 
 # Fleets ##################################################################
 

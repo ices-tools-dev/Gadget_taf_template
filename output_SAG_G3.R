@@ -37,7 +37,7 @@ if (file.exists(refpts_path)) {
 }
 
 info$RecruitmentAge <- g3_min_age(stocks)
-info$Fage <- paste(range(g3_settings$fbar_ages), collapse = "-")
+info$Fage <- paste(range(fbar_ages), collapse = "-")
 info$Blim <- refpts$Blim
 info$Bpa <- refpts$Bpa
 info$MSYBtrigger <- refpts$MSYBtrigger

@@ -21,7 +21,6 @@ taf.library(gadget3) # boot/SOFTWARE.bib
 g3_settings <- list(
   # Survey fleets and the step each is in (a survey takes a nominal 1 kg)
   survey_steps = c(surv = 1),
-  fbar_ages = 4:8,
   # The harvest rate of a projection year is split among the commercial
   # fleets by their share of the landings in the last hr_share_years data
   # years
@@ -73,8 +72,8 @@ util_comm_fleets <- function(fleets, s = g3_settings) {
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
 util_model_def <- function(env) {
-  vars <- c("start_year", "step_lengths", "project_years", "mlgg", "stocks",
-            "fleets", "init_params")
+  vars <- c("start_year", "step_lengths", "project_years", "mlgg",
+            "fbar_ages", "stocks", "fleets", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
     stop(paste(missing, collapse = ", "), " not found: ",
@@ -382,9 +381,10 @@ util_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings,
 
 # Yearly summary from a model report: recruitment (numbers recruited in the
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
-# Fbar over g3_settings$fbar_ages
+# Fbar over the Fbar ages of the model definitions
 util_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings,
                                env = parent.frame()) {
+  fbar_ages <- util_model_def(env)$fbar_ages
   a <- util_model_atage(r, mat_l50, mat_alpha, s, env)
   data.frame(
     row.names = NULL,
@@ -394,6 +394,6 @@ util_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings,
     ssb = rowSums((a$n * a$sw * a$mat)[, -1, drop = FALSE]) / 1e3,
     tsb = rowSums((a$n * a$sw)[, -1, drop = FALSE]) / 1e3,
     catch = rowSums(a$c * a$cw) / 1e3,
-    fbar = rowMeans(a$f[, as.character(s$fbar_ages), drop = FALSE])
+    fbar = rowMeans(a$f[, as.character(fbar_ages), drop = FALSE])
   )
 }

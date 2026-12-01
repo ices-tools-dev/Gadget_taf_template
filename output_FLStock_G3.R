@@ -54,7 +54,7 @@ catch(stock) <- computeCatch(stock)
 landings(stock) <- computeLandings(stock)
 discards(stock) <- computeDiscards(stock)
 stock(stock) <- computeStock(stock)
-range(stock)[c("minfbar", "maxfbar")] <- range(g3_settings$fbar_ages)
+range(stock)[c("minfbar", "maxfbar")] <- range(fbar_ages)
 range(stock)["plusgroup"] <- g3_max_age(stocks)
 
 stock@name <- stock_code
