@@ -1,7 +1,7 @@
 # Short-term forecast with the Gadget3 model
 
 # Before:
-#   data/g3_data.rds
+#   data/g3_data.rds, data/model.R
 #   model/assessment/params.rds
 #   boot/data/reference_points.csv, tac.csv, maturity.csv
 # After:
@@ -23,6 +23,7 @@ library(TAF)
 library(gadget3)
 
 source("utilities_model_G3.R")
+source("data/model.R") # stocks, fleets
 
 # Number of simulations in each scenario: few for a quick test run, more for
 # advice
@@ -70,12 +71,12 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 # Projection model
 # ====================================================================
 
-model <- g3_model_build(data, end_year, params = params)
+model <- g3_model_build(data, end_year, stocks, fleets, params = params)
 p <- model$tmb_param
 p$value$project_years <- length(proj_years)
 p$value$report_detail <- 1
 
-species <- g3_settings$species
+species <- g3_species(stocks)
 rec_hist <- unlist(p$value[paste0(species, ".rec.", rec.years)])
 rec_gm <- exp(mean(log(rec_hist)))
 

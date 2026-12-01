@@ -4,13 +4,15 @@
 # The example is a simulated stock, so the template holds no real data. Replace
 # boot/initial/data/g3_data with your own stock's data and delete this script.
 
-# Before: utilities_model_G3.R (stock definition and settings)
+# Before: boot/initial/data/model.R (stocks and fleets),
+#         utilities_model_G3.R (settings)
 # After:  boot/initial/data/g3_data/*.csv, boot/initial/data/maturity.csv,
 #         boot/initial/data/g3_data_truth.csv (the simulated stock, to compare
 #         the fit with)
 
 library(gadget3)
 source("utilities_model_G3.R")
+source("boot/initial/data/model.R") # stocks (fish), fleets (comm, surv)
 
 set.seed(20261130)
 s <- g3_settings
@@ -19,11 +21,9 @@ years <- s$start_year:end_year
 out_dir <- "boot/initial/data/g3_data"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-# Operating model: the stock of utilities_model_G3.R, fished at a known
-# harvest rate, and a survey that removes (almost) nothing
-stock <- g3_stock_def_fish(s)
-comm <- g3_fleet("comm") |> g3s_livesonareas(c(area = 1L))
-surv <- g3_fleet("surv") |> g3s_livesonareas(c(area = 1L))
+# Operating model: the stock of model.R, fished by its commercial fleet at a
+# known harvest rate, and its survey, which removes (almost) nothing
+stock <- fish
 actions <- list(
   g3a_time(s$start_year, end_year, step_lengths = s$step_lengths),
   g3a_initialconditions_normalcv(
@@ -57,7 +57,7 @@ truth <- attr(om, "parameter_template") |>
   g3_init_val("fish.init.scalar", 500) |>
   g3_init_val("fish.init.#", 10) |>
   g3_init_val("init.F", 0.2) |>
-  g3_init_val("recage", s$min_age) |>
+  g3_init_val("recage", g3_min_age(stocks)) |>
   g3_init_val("fish.M.#", 0.2) |>
   g3_init_val("fish.Linf", 95) |>
   g3_init_val("fish.K", 0.17) |>
@@ -104,14 +104,14 @@ sample_ldist <- function(cn, n, steps) {
   }))
 }
 ldist_comm <- sample_ldist(c_comm, 1500, 1:2)
-ldist_surv <- sample_ldist(c_surv, 1000, s$surveys[["surv"]])
+ldist_surv <- sample_ldist(c_surv, 1000, s$survey_steps[["surv"]])
 
 # Age-length key from the survey: 400 aged fish a year
-aldist_surv <- do.call(rbind, lapply(which(st == s$surveys[["surv"]]), function(t) {
+aldist_surv <- do.call(rbind, lapply(which(st == s$survey_steps[["surv"]]), function(t) {
   p <- c_surv[, 1, , t]
   x <- matrix(stats::rmultinom(1, 400, p / sum(p)), nrow(p))
   data.frame(year = yr[t], step = st[t],
-             age = rep(s$min_age:s$max_age, each = nrow(p)),
+             age = rep(g3_min_age(stocks):g3_max_age(stocks), each = nrow(p)),
              length = rep(len_group, ncol(p)), number = as.vector(x))
 }))
 aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
@@ -122,7 +122,7 @@ aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
 si_groups <- list(c(10, 30), c(30, 50), c(50, Inf))
 for (g in si_groups) {
   in_group <- lower >= g[1] & lower < g[2]
-  t <- which(st == s$surveys[["surv"]])
+  t <- which(st == s$survey_steps[["surv"]])
   n <- apply(num[in_group, 1, , t + 1, drop = FALSE], 4, sum)
   si <- data.frame(year = yr[t], step = st[t],
                    length = sprintf("[%g,%g)", g[1], g[2]),

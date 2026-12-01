@@ -1,7 +1,7 @@
 ## Extract results of interest, write TAF output tables
 
 ## Before: output/assessment: natage, fatage, catage, wstock, wcatch,
-##         maturity (csv); model/assessment/params.rds;
+##         maturity (csv); model/assessment/params.rds; data/model.R;
 ##         boot/data/stock_info.csv
 ## After: output/<stock>_FLStock_object_model_estimates.Rdata
 
@@ -12,6 +12,7 @@ library(TAF)
 library(FLCore)
 
 source("utilities_model_G3.R")
+source("data/model.R") # stocks, fleets
 
 info_path <- taf.data.path("stock_info.csv")
 if (file.exists(info_path)) {
@@ -54,7 +55,7 @@ landings(stock) <- computeLandings(stock)
 discards(stock) <- computeDiscards(stock)
 stock(stock) <- computeStock(stock)
 range(stock)[c("minfbar", "maxfbar")] <- range(g3_settings$fbar_ages)
-range(stock)["plusgroup"] <- g3_settings$max_age
+range(stock)["plusgroup"] <- g3_max_age(stocks)
 
 stock@name <- stock_code
 stock@desc <- paste(stock_code, "- FLStock created from Gadget3 model estimates")

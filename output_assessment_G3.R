@@ -1,7 +1,7 @@
 ## Extract results of interest, write TAF output tables
 
 ## Before: model/assessment/params.rds, fit.rds, retro_fit.rds,
-##         data/g3_data.rds, boot/data/maturity.csv
+##         data/g3_data.rds, data/model.R, boot/data/maturity.csv
 ## After: csv tables of assessment output in output/assessment
 
 library(TAF)
@@ -9,6 +9,7 @@ library(gadget3)
 library(icesAdvice)
 
 source("utilities_model_G3.R")
+source("data/model.R") # stocks, fleets
 
 mkdir("output/assessment")
 
@@ -20,7 +21,7 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 end_year <- g3_end_year(data)
 
 # Rerun the fitted model for its detailed report
-model <- g3_model_build(data, end_year)
+model <- g3_model_build(data, end_year, stocks, fleets)
 report <- function(params) {
   p <- g3_params_update(model$tmb_param, params)
   p$value$report_detail <- 1
@@ -54,7 +55,7 @@ tab.summary <- data.frame(
   Catch = summ$catch,
   Landings = landings$landings[match(summ$year, landings$year)]
 )
-names(tab.summary)[2] <- paste0("Recruitment (age ", g3_settings$min_age, ")")
+names(tab.summary)[2] <- paste0("Recruitment (age ", g3_min_age(stocks), ")")
 names(tab.summary)[5] <- paste0("Fbar (", min(g3_settings$fbar_ages), "-",
                                 max(g3_settings$fbar_ages), ")")
 

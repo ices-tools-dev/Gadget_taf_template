@@ -1,7 +1,8 @@
 # Read the Gadget3 data, write TAF data tables
 
-# Before: g3_data/*.csv (boot/data)
-# After:  g3_data.rds, the model data as a list of data frames, and
+# Before: g3_data/*.csv, model.R (boot/data)
+# After:  g3_data.rds, the model data as a list of data frames,
+#         model.R, the stocks and fleets of the model, and
 #         catch.csv, survey_index.csv (data)
 
 # Each CSV in boot/data/g3_data is one data set, named after the file:
@@ -37,6 +38,17 @@ g3_data <- lapply(g3_data, function(x) {
 
 if (!any(grepl("^landings_", names(g3_data)))) {
   stop("no landings_<fleet> data in boot/data/g3_data")
+}
+
+# The stocks and fleets of the model, for the model and output steps. Every
+# fleet named in the data must be a fleet of the model
+cp(taf.data.path("model.R"), "data/model.R")
+source("data/model.R")
+fleet_data <- names(g3_data)[grepl("^(landings|a?ldist|sdist)_", names(g3_data))]
+unknown <- setdiff(sub("^[^_]*_", "", fleet_data),
+                   vapply(fleets, function(f) f$name, character(1)))
+if (length(unknown) > 0) {
+  stop("no fleet ", paste(unknown, collapse = ", "), " in boot/data/model.R")
 }
 
 # Tables for the report: landings in tonnes by year, and the survey indices

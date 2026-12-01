@@ -1,7 +1,8 @@
 ## Write the SAG upload file
 
 ## Before: output/assessment/tab_summary.csv, model/forecast/forecast.rds
-##         (optional), boot/data/stock_info.csv, reference_points.csv
+##         (optional), data/model.R, boot/data/stock_info.csv,
+##         reference_points.csv
 ## After: output/sag/<stock>_sag_upload.csv
 
 # The file is written, not uploaded. To upload, after checking it:
@@ -11,6 +12,7 @@ library(TAF)
 library(icesSAG)
 
 source("utilities_model_G3.R")
+source("data/model.R") # stocks, fleets
 
 mkdir("output/sag")
 
@@ -34,7 +36,7 @@ if (file.exists(refpts_path)) {
                        Blim = 90000, Bpa = 125000, MSYBtrigger = 125000)
 }
 
-info$RecruitmentAge <- g3_settings$min_age
+info$RecruitmentAge <- g3_min_age(stocks)
 info$Fage <- paste(range(g3_settings$fbar_ages), collapse = "-")
 info$Blim <- refpts$Blim
 info$Bpa <- refpts$Bpa

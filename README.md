@@ -14,13 +14,13 @@ fit can be checked against the simulated truth (`boot/data/g3_data_truth.csv`).
 
 ``` mermaid
 flowchart TD
-  A[("<b>boot/initial/data</b><br/>g3_data (CSV), maturity,<br/>reference points, TAC, stock info")]
+  A[("<b>boot/initial/data</b><br/>g3_data (CSV), model.R (stocks, fleets),<br/>maturity, reference points, TAC, stock info")]
   B[("<b>boot/data</b>")]
-  C[("<b>data</b><br/>g3_data.rds, catch, survey index")]
+  C[("<b>data</b><br/>g3_data.rds, model.R, catch, survey index")]
   D[("<b>model</b><br/>iterative reweighting, fit, retrospective,<br/>leave-one-out, jitter, forecast")]
   E[("<b>output</b><br/>result and forecast tables,<br/>FLStock, SAG and ASD upload files")]
   F[("<b>report</b><br/>plots, rounded tables")]
-  U("utilities_model_G3.R<br/>(model definition)")
+  U("utilities_model_G3.R<br/>(actions, parameters, summaries)")
   P0("taf.boot()")
   P1("data.R")
   P2("model.R")
@@ -88,20 +88,31 @@ Tested with R 4.6 and:
 
 Each step runs its own scripts, which read data and write the next folder.
 
-### The model: utilities_model_G3.R
+### The model: model.R and utilities_model_G3.R
 
-A Gadget3 model is R code, not a configuration file, so the model definition
-is a script that the model, output and report steps source:
+A Gadget3 model is R code, not a configuration file. It is in two parts.
 
-- `g3_settings`: years, steps, ages, length groups, the survey fleets and
-  their steps, Fbar ages, projection years, the survey indices with an
+The stocks and fleets are `g3_stock()` and `g3_fleet()` objects in
+`boot/initial/data/model.R`, which defines two lists, `stocks` and `fleets`.
+It is a TAF input like the data: `taf.boot()` copies it to `boot/data`, and
+`data.R` copies it to `data/model.R`, checking that every fleet named in the
+data is one of its fleets. The scripts that need the stocks and fleets
+`source("data/model.R")` and pass them to the functions of
+`utilities_model_G3.R`. The stock objects hold the length groups and ages:
+the recruitment age, the plus group and the bounds of the growth and
+selection parameters come from them.
+
+`utilities_model_G3.R` describes how the stocks and fleets are modelled:
+
+- `g3_settings`: years, steps, the step of each survey fleet
+  (`survey_steps`), Fbar ages, projection years, the survey indices with an
   estimated slope (`si_free_slope`), the stocks counted in SSB
   (`ssb_stocks`), optimiser settings, and the grouping of likelihood
   components in the iterative reweighting.
-- `g3_model_actions()`: stock, fleets and likelihood components. The example
-  is a single stock with half-year steps, a commercial fleet with landings
-  data, and a survey fitted to length distributions, an age-length key and
-  three length-group indices.
+- `g3_model_actions()`: stock, fleet and likelihood actions for the stocks
+  and fleets of `data/model.R`. The example is a single stock with half-year
+  steps, a commercial fleet with landings data, and a survey fitted to length
+  distributions, an age-length key and three length-group indices.
 - `g3_model_params()`: starting values, bounds and which parameters are
   estimated.
 - `g3_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
@@ -112,9 +123,10 @@ is a script that the model, output and report steps source:
   or, with `ssb_stocks` set, the biomass of those stocks (e.g. the mature
   stock).
 
-The fleets come from the data: each `landings_<fleet>.csv` is a commercial
-fleet, each entry of `g3_settings$surveys` a survey fleet, and each
-`ldist_<fleet>` or `aldist_<fleet>` is fitted to the catch of its fleet.
+A fleet of `model.R` with a step in `g3_settings$survey_steps` is a survey
+fleet; every other fleet is commercial, and needs a `landings_<fleet>.csv`.
+Each `ldist_<fleet>`, `aldist_<fleet>` or `sdist_<fleet>` is fitted to the
+catch of its fleet.
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
 fleet's share (`<fleet>.hr_share`, its share of the landings in the last
@@ -125,9 +137,9 @@ a parameter by year (`<species>.rec.proj.<year>`). The forecast sets both.
 
 ``` mermaid
 flowchart TD
-  A[("<b>boot/data/g3_data</b><br/>one CSV per data set")]
+  A[("<b>boot/data</b><br/>g3_data: one CSV per data set,<br/>model.R")]
   S("data_G3.R")
-  B[("<b>data</b><br/>g3_data.rds, catch.csv, survey_index.csv")]
+  B[("<b>data</b><br/>g3_data.rds, model.R,<br/>catch.csv, survey_index.csv")]
   A --> S --> B
   classDef boot fill:#cfd6e0,stroke:#8a96a8,color:#1f2933
   classDef data fill:#bcd4f0,stroke:#6f95c4,color:#1f2933
@@ -154,7 +166,7 @@ year and step, with zeros.
 
 ``` mermaid
 flowchart TD
-  A[("<b>data/</b>g3_data.rds")]
+  A[("<b>data/</b>g3_data.rds, model.R")]
   C[("<b>boot/data/g3_config/</b>params.csv<br/>(optional starting values)")]
   S1("model_assessment_G3.R")
   M1[("<b>model/assessment</b><br/>params, fit, retro_fit,<br/>iterative/, retro/")]
@@ -240,34 +252,38 @@ writes the stock summary, retrospective and input plots and rounded tables.
 1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
    above. Then delete `utilities_simulate_example_G3.R`,
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
-2. Edit `utilities_model_G3.R`: settings (species, years, ages, length
-   groups, surveys and their steps, Fbar ages), stocks (e.g. immature and
-   mature), likelihood components, starting values and bounds, and the
-   reweighting groups. Commercial fleets follow from the `landings_<fleet>`
-   files. Before fitting, run the model once at the starting values
-   (`model$r_model(model$tmb_param)`): if the understocking component is
-   large, the initial stock and recruitment are too small for the landings;
-   raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
-   the stock's known size, lower them.
-   For immature and mature stocks, give each its own `g3_stock()` with the
-   species as the first name part (`c(species = "fish", "imm")`), mature the
-   immature stock into the mature one (`g3a_growmature(maturity_f =,
-   output_stocks =)`, `g3a_age(output_stocks =)`), and share the growth,
-   recruitment and weight parameters with `by_stock = "species"`. Parameters
+2. Edit `boot/initial/data/model.R`: the stocks (species, length groups,
+   ages, areas; e.g. immature and mature) and the fleets, one for each
+   `landings_<fleet>` file plus the surveys.
+3. Edit `utilities_model_G3.R`: settings (years, steps, the survey fleets'
+   steps, Fbar ages), stock actions, likelihood components, starting values
+   and bounds, and the reweighting groups. Before fitting, run the model once
+   at the starting values (`model$r_model(model$tmb_param)`): if the
+   understocking component is large, the initial stock and recruitment are
+   too small for the landings; raise `init.scalar`, lower `init.F` or raise
+   `rec`; if SSB is far above the stock's known size, lower them.
+   For immature and mature stocks, give each its own `g3_stock()` in
+   `model.R`, with the species as the first name part
+   (`c(species = "fish", "imm")`). In `g3_model_actions()`, recruit into the
+   immature stock only, mature it into the mature one
+   (`g3a_growmature(maturity_f =, output_stocks =)`,
+   `g3a_age(output_stocks =)`), and share the growth, recruitment and weight
+   parameters with `by_stock = "species"`. Parameters
    by age shared by stocks of different ages fail (the table is made for the
    first stock's ages): keep those by stock, or not by age.
-3. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
+4. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
    `stock_info.csv`.
-4. In `model_forecast_G3.R`, check `rec.years` and the intermediate-year
+5. In `model_forecast_G3.R`, check `rec.years` and the intermediate-year
    assumption, and set `nosim` to 1000 for advice.
-5. Optionally put last year's estimates (`output/assessment/partab.csv`,
+6. Optionally put last year's estimates (`output/assessment/partab.csv`,
    renamed to columns `switch` and `value`) in
    `boot/initial/data/g3_config/params.csv` as starting values.
 
 ## Example
 
 `utilities_simulate_example_G3.R` made the example data, but is not part of
-the assessment. It runs the model of `utilities_model_G3.R` with known
+the assessment. It runs the stock and fleets of `boot/initial/data/model.R`
+with known
 parameters and a known harvest rate. The data are sampled from that model run:
 - multinomial length and age-length samples;
 - length-group survey indices with lognormal error (CV 0.25).
