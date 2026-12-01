@@ -10,7 +10,8 @@
 #         boot/initial/data/g3_data_truth.csv (the simulated stock, to compare
 #         the fit with)
 
-library(gadget3)
+library(TAF)
+taf.library(gadget3) # boot/SOFTWARE.bib
 source("utilities_model_G3.R")
 source("boot/initial/data/model.R") # model definitions
 

@@ -20,7 +20,7 @@
 # deterministic values.
 
 library(TAF)
-library(gadget3)
+taf.library(gadget3) # boot/SOFTWARE.bib
 
 source("utilities_model_G3.R")
 source("data/model.R") # model definitions

@@ -16,7 +16,7 @@
 #
 # The lists of stocks and fleets are named by their gadget3 names.
 
-library(gadget3)
+taf.library(gadget3) # boot/SOFTWARE.bib
 
 # Time ####################################################################
 

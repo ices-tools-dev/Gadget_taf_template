@@ -63,15 +63,15 @@ install.packages(deps(installed = FALSE),
                            "https://ices-tools-prod.r-universe.dev",
                            "https://flr.r-universe.dev",
                            "https://cloud.r-project.org"))
-install.packages("gadget3")
 taf.boot()
 source.all()
 ```
 
-gadgetutils and gadgetplots are only on GitHub. `boot/SOFTWARE.bib` pins
-them, `taf.boot()` installs them in `boot/library`, and the scripts load them
-from there with `taf.library()`. TMB compiles the model, so a C++ toolchain
-is needed (Rtools on Windows, the Xcode command line tools on macOS).
+gadget3, gadgetutils and gadgetplots are pinned in `boot/SOFTWARE.bib`:
+`taf.boot()` installs them from GitHub in `boot/library`, and the scripts
+load them from there with `taf.library()`. TMB compiles the model, so a C++
+toolchain is needed (Rtools on Windows, the Xcode command line tools on
+macOS).
 
 The example runs in a few minutes on 8 cores, most of it in the iterative
 reweighting and the retrospective. The parallel runs use `mclapply`, so on
@@ -81,13 +81,14 @@ Windows they run one at a time.
 
 Tested with R 4.6 and:
 
-- gadget3 0.15-1 (CRAN). Elvarsson BÞ et al. gadget3: Globally applicable
-  Area Disaggregated General Ecosystem Toolbox.
+- gadget3 1.1-0. Elvarsson BÞ et al. gadget3: Globally applicable Area
+  Disaggregated General Ecosystem Toolbox.
   <https://gadget-framework.github.io/gadget3/>
-- gadgetutils 3667a21 and gadgetplots f4e04ec (GitHub, gadget-framework;
-  pinned in `boot/SOFTWARE.bib`)
+- gadgetutils 3667a21 and gadgetplots f4e04ec (GitHub, gadget-framework)
 - TAF 4.3.1, icesAdvice 2.1.2, icesSAG 1.6.2, icesASD 0.0.2, icesDatsuQC
   1.2.0, FLCore 2.6.33
+
+gadget3, gadgetutils and gadgetplots are pinned in `boot/SOFTWARE.bib`.
 
 ## Details
 

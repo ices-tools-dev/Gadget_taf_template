@@ -6,7 +6,7 @@
 #        iterative/ (the reweighting runs); leaveout.rds and jitter.rds if run
 
 library(TAF)
-library(gadget3)
+taf.library(gadget3) # boot/SOFTWARE.bib
 taf.library(gadgetutils) # boot/SOFTWARE.bib
 library(dplyr) # gadgetutils::g3_fit() calls dplyr functions without the prefix
 

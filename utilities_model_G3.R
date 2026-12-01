@@ -16,7 +16,7 @@
 # of their fleet. Fleet selection is by species (<species>.<fleet>.alpha,
 # .l50), so it is shared by the stocks of a species.
 
-library(gadget3)
+taf.library(gadget3) # boot/SOFTWARE.bib
 
 g3_settings <- list(
   # Survey fleets and the step each is in (a survey takes a nominal 1 kg)

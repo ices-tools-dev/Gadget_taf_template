@@ -5,7 +5,7 @@
 ## After: csv tables of assessment output in output/assessment
 
 library(TAF)
-library(gadget3)
+taf.library(gadget3) # boot/SOFTWARE.bib
 library(icesAdvice)
 
 source("utilities_model_G3.R")
