@@ -89,7 +89,12 @@ comm_landings <- vapply(comm, function(f) {
 p$value[paste0(comm, ".quota.prop")] <-
   as.list(comm_landings / sum(comm_landings))
 
-species <- g3_species(stocks)
+# The species of the stocks (the first part of their names): the forecast's
+# recruitment parameters are by species, so it handles one
+species <- unique(vapply(stocks, function(st) st$name_parts[[1]], character(1)))
+if (length(species) != 1) {
+  stop("stocks of more than one species: ", paste(species, collapse = ", "))
+}
 rec_hist <- unlist(p$value[paste0(species, ".rec.", rec.years)])
 rec_gm <- exp(mean(log(rec_hist)))
 

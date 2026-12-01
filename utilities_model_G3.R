@@ -18,15 +18,6 @@
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
-# The species of the stocks (the first part of their names). The template
-# models one species: the recruitment parameters are by species
-g3_species <- function(stocks) {
-  sp <- unique(vapply(stocks, function(st) st$name_parts[[1]], character(1)))
-  if (length(sp) != 1) stop("stocks of more than one species: ",
-                            paste(sp, collapse = ", "))
-  sp
-}
-
 # The names of the mature stocks: those with a maturity name part of "mat",
 # e.g. g3_stock(c(species = "fish", maturity = "mat"), ...). None in a model
 # without separate mature stocks
