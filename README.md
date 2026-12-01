@@ -109,9 +109,8 @@ that calls it.
 - `g3_settings`: the step of each survey fleet (`survey_steps`), Fbar ages,
   the years of landings that split the projected harvest rate among the
   commercial fleets (`hr_share_years`), the survey indices with an estimated
-  slope (`si_free_slope`), the stocks counted in SSB (`ssb_stocks`),
-  optimiser settings, and the grouping of likelihood components in the
-  iterative reweighting.
+  slope (`si_free_slope`), the stocks counted in SSB (`ssb_stocks`), and
+  optimiser settings.
 - `g3_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
@@ -127,9 +126,8 @@ that calls it.
   stock).
 
 A fleet of `model.R` with a step in `g3_settings$survey_steps` is a survey
-fleet; every other fleet is commercial, and needs a `landings_<fleet>.csv`.
-Each `ldist_<fleet>`, `aldist_<fleet>` or `sdist_<fleet>` is fitted to the
-catch of its fleet.
+fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.
+Each catch distribution is fitted to the catch of its fleet.
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
 fleet's share (`<fleet>.hr_share`, its share of the landings in the last
@@ -150,15 +148,19 @@ flowchart TD
   class B data
 ```
 
-Each CSV in `boot/data/g3_data` is one data set, named after the file:
+Each CSV in `boot/data/g3_data` is one data set, named after the file
+`<source>_<type>.csv`, where the source is a fleet or survey of the model.
+These are the names `gadgetutils::g3_iterative_default_grouping()` expects:
+the iterative reweighting weights the likelihood components of each source
+together.
 
 | File | Columns | Used as |
 |---|---|---|
-| `landings_<fleet>.csv` | year, step, weight (kg) | landings of the fleet |
-| `ldist_<fleet>.csv` | year, step, length, number | length distribution |
-| `aldist_<fleet>.csv` | year, step, age, length, number | age-length key |
-| `sdist_<fleet>.csv` | year, step, stock, [age,] length, number | distribution by stock, e.g. maturity in a model with immature and mature stocks |
-| `si_<name>.csv` | year, step, [length], number or weight | survey index, one length group or the whole stock |
+| `<fleet>_landings.csv` | year, step, weight (kg) | landings of the fleet |
+| `<fleet>_ldist.csv` | year, step, length, number | length distribution |
+| `<fleet>_aldist.csv` | year, step, age, length, number | age-length key |
+| `<fleet>_matp.csv`, `<fleet>_sexdist.csv` | year, step, stock, [age,] length, number | distribution by stock: maturity in a model with immature and mature stocks, or sex |
+| `<survey>_SI.csv`, `<survey>_len<n>SI.csv` | year, step, [length], number or weight | survey index, the whole stock or one length group (e.g. `len10SI` for the group from 10 cm) |
 
 Length groups are written as intervals, `[10,14)` or `[50,Inf)`, and age groups
 as single ages or `[2,4]`. Gadget3 reads these directly, so the CSVs need no
@@ -190,7 +192,8 @@ flowchart TD
   class M1,M2 model
 ```
 
-- **Fit**: `gadgetutils::g3_iterative()` (iterative reweighting) or, with
+- **Fit**: `gadgetutils::g3_iterative()` (iterative reweighting, with the
+  likelihood components grouped by source) or, with
   `run_iterative <- FALSE`, a single `g3_optim()` with the weights in the
   parameters. The script prints the largest gradient as a convergence check.
 - **Diagnostics**: analytical retrospective (`g3_retro()`, 5 years);
@@ -257,8 +260,8 @@ writes the stock summary, retrospective and input plots and rounded tables.
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
 2. Edit the model definitions in `boot/initial/data/model.R`.
 3. Edit `utilities_model_G3.R`: settings (the survey fleets' steps, Fbar
-   ages), stock actions, likelihood components, starting values
-   and bounds, and the reweighting groups. Before fitting, run the model once
+   ages), stock actions, likelihood components, and starting values
+   and bounds. Before fitting, run the model once
    at the starting values (`model$r_model(model$tmb_param)`): if the
    understocking component is large, the initial stock and recruitment are
    too small for the landings; raise `init.scalar`, lower `init.F` or raise

@@ -128,14 +128,14 @@ for (g in si_groups) {
                    length = sprintf("[%g,%g)", g[1], g[2]),
                    number = signif(1e-3 * n * exp(stats::rnorm(length(t), 0, 0.25) -
                                                     0.25^2 / 2), 4))
-  write.csv(si, file.path(out_dir, sprintf("si_surv_%g_%g.csv", g[1], g[2])),
+  write.csv(si, file.path(out_dir, sprintf("surv_len%gSI.csv", g[1])),
             row.names = FALSE)
 }
 
-write.csv(landings_comm, file.path(out_dir, "landings_comm.csv"), row.names = FALSE)
-write.csv(ldist_comm, file.path(out_dir, "ldist_comm.csv"), row.names = FALSE)
-write.csv(ldist_surv, file.path(out_dir, "ldist_surv.csv"), row.names = FALSE)
-write.csv(aldist_surv, file.path(out_dir, "aldist_surv.csv"), row.names = FALSE)
+write.csv(landings_comm, file.path(out_dir, "comm_landings.csv"), row.names = FALSE)
+write.csv(ldist_comm, file.path(out_dir, "comm_ldist.csv"), row.names = FALSE)
+write.csv(ldist_surv, file.path(out_dir, "surv_ldist.csv"), row.names = FALSE)
+write.csv(aldist_surv, file.path(out_dir, "surv_aldist.csv"), row.names = FALSE)
 
 # Maturity ogive by length, for SSB
 mat <- data.frame(mat_l50 = 50, mat_alpha = 0.25)

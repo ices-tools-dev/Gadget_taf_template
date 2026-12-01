@@ -11,9 +11,9 @@
 # length-group survey indices.
 #
 # A fleet with a step in g3_settings$survey_steps is a survey fleet; every
-# other fleet is commercial, with landings_<fleet> data. Each ldist_<fleet>,
-# aldist_<fleet> or sdist_<fleet> (by stock) is fitted to the catch of that
-# fleet. Fleet selection is by species (<species>.<fleet>.alpha, .l50), so it
+# other fleet is commercial, with <fleet>_landings data. Data sets are named
+# <source>_<type> (see data_G3.R); catch distributions are fitted to the catch
+# of their fleet. Fleet selection is by species (<species>.<fleet>.alpha, .l50), so it
 # is shared by the stocks of a species.
 
 library(gadget3)
@@ -36,14 +36,6 @@ g3_settings <- list(
   # Fitting
   reltol = 1e-10,
   maxit = 2000,
-  # Likelihood components fitted together in the iterative reweighting
-  # (components not listed get their own weight). Grouping the survey indices
-  # stops a single index being fitted (almost) exactly by the recruitment
-  # parameters, which would give it an extreme weight
-  grouping = list(
-    si = c("si_surv_10_30", "si_surv_30_50", "si_surv_50_Inf"),
-    surv = c("ldist_surv", "aldist_surv")
-  ),
   # Lower bound on the variance of the survey index residuals (log scale) in
   # the reweighting
   cv_floor = 0.01
@@ -95,9 +87,22 @@ g3_model_def <- function(env) {
   mget(vars, envir = env, inherits = TRUE)
 }
 
+# Data sets are named <source>_<type>. The type of each data set: "landings",
+# "catch" (a catch distribution: ldist, aldist, matp, sexdist) or "index"
+# (a survey index: SI, len<n>SI); NA for other names
+g3_data_type <- function(x) {
+  type <- ifelse(grepl("_", x), sub("^.*_", "", x), "")
+  ifelse(type == "landings", "landings",
+         ifelse(type %in% c("ldist", "aldist", "matp", "sexdist"), "catch",
+                ifelse(grepl("^(len[0-9]+)?SI$", type), "index", NA)))
+}
+# The source (fleet or survey) of each data set
+g3_data_source <- function(x) sub("_[^_]*$", "", x)
+
 # Last data year: the last year with landings
 g3_end_year <- function(d) {
-  max(unlist(lapply(d[grepl("^landings_", names(d))], function(x) x$year)))
+  landings <- d[g3_data_type(names(d)) %in% "landings"]
+  max(unlist(lapply(landings, function(x) x$year)))
 }
 
 # Model actions
@@ -114,9 +119,9 @@ g3_model_actions <- function(d, end_year, s = g3_settings,
   species <- g3_species(stocks)
   comm <- g3_comm_fleets(fleets, s)
   if (length(comm) == 0) stop("no commercial fleet in data/model.R")
-  missing <- comm[!paste0("landings_", comm) %in% names(d)]
+  missing <- comm[!paste0(comm, "_landings") %in% names(d)]
   if (length(missing) > 0) {
-    stop("no landings_<fleet> data for the commercial fleet ",
+    stop("no <fleet>_landings data for the commercial fleet ",
          paste(missing, collapse = ", "))
   }
   proj_years <- seq(end_year + 1, length.out = m$project_years)
@@ -177,8 +182,8 @@ g3_model_actions <- function(d, end_year, s = g3_settings,
       suitabilities = suit,
       catchability_f = g3a_predate_catchability_project(
         quota_f = hr,
-        landings_f = landings(paste0("landings_", f),
-                              d[[paste0("landings_", f)]]),
+        landings_f = landings(paste0(f, "_landings"),
+                              d[[paste0(f, "_landings")]]),
         interim_f = NULL,
         unit = "biomass"
       )
@@ -193,7 +198,7 @@ g3_model_actions <- function(d, end_year, s = g3_settings,
       fleets[[f]], stocks,
       suitabilities = suit,
       catchability_f = g3a_predate_catchability_totalfleet(
-        landings(paste0("landings_", f), surv_landings)
+        landings(paste0(f, "_landings"), surv_landings)
       ),
       run_f = quote(!cur_year_projection)
     )
@@ -201,10 +206,9 @@ g3_model_actions <- function(d, end_year, s = g3_settings,
   fleet_actions <- c(lapply(comm, comm_fleet),
                      lapply(names(s$survey_steps), surv_fleet))
 
-  # Catch distributions: ldist_<fleet>, aldist_<fleet>, and sdist_<fleet>
-  # (with a stock column, e.g. maturity data)
+  # Catch distributions, fitted to the catch of their fleet
   cdist <- function(name) {
-    fleet <- sub("^(a?l|s)dist_", "", name)
+    fleet <- g3_data_source(name)
     if (!fleet %in% names(fleets)) {
       stop(name, ": no fleet ", fleet, " in data/model.R")
     }
@@ -214,8 +218,8 @@ g3_model_actions <- function(d, end_year, s = g3_settings,
       report = TRUE, nll_breakdown = TRUE
     )
   }
-  si <- names(d)[grepl("^si_", names(d))]
-  dists <- names(d)[grepl("^(a?l|s)dist_", names(d))]
+  si <- names(d)[g3_data_type(names(d)) %in% "index"]
+  dists <- names(d)[g3_data_type(names(d)) %in% "catch"]
   likelihood_actions <- c(
     list(g3l_understocking(stocks, nll_breakdown = TRUE, weight = 1e6)),
     lapply(dists, cdist),
@@ -294,7 +298,7 @@ g3_model_build <- function(d, end_year, params = NULL, s = g3_settings,
   comm <- g3_comm_fleets(m$fleets, s)
   share_years <- end_year - seq_len(s$hr_share_years) + 1
   w <- vapply(comm, function(f) {
-    x <- d[[paste0("landings_", f)]]
+    x <- d[[paste0(f, "_landings")]]
     sum(x$weight[x$year %in% share_years])
   }, numeric(1))
   tmb_param$value[paste0(comm, ".hr_share")] <- as.list(w / sum(w))

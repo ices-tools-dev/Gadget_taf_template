@@ -40,12 +40,15 @@ control <- list(maxit = g3_settings$maxit, reltol = g3_settings$reltol)
 # al. 2007), or a single optimisation with the weights in params
 # ====================================================================
 
+# The components are weighted in groups, one for each source (fleet or
+# survey) of the data: gadgetutils::g3_iterative_default_grouping()
+
 run_iterative <- TRUE
 if (run_iterative) {
   params <- g3_iterative(
     "model/assessment", wgts = "iterative",
     model = model$tmb_model, params.in = model$tmb_param,
-    grouping = g3_settings$grouping, cv_floor = g3_settings$cv_floor,
+    cv_floor = g3_settings$cv_floor,
     control = control, use_parscale = TRUE, mc.cores = cores
   )
 } else {
@@ -82,8 +85,8 @@ run_leaveout <- FALSE
 if (run_leaveout) {
   leaveout_params <- g3_leaveout(
     "model/assessment", outdir = "leaveout", model = model$tmb_model,
-    params = params, grouping = g3_settings$grouping, control = control,
-    mc.cores = cores
+    params = params, grouping = g3_iterative_default_grouping(params),
+    control = control, mc.cores = cores
   )
   leaveout <- lapply(leaveout_params, function(p) g3_fit(model$r_model, p))
   saveRDS(leaveout, "model/assessment/leaveout.rds")

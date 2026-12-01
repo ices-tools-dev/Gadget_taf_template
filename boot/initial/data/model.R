@@ -6,8 +6,8 @@
 #
 # A fleet with a step in g3_settings$survey_steps (utilities_model_G3.R) is a
 # survey fleet; every other fleet is commercial, with its landings in
-# boot/data/g3_data/landings_<fleet>.csv. ldist_<fleet>, aldist_<fleet> and
-# sdist_<fleet> data are fitted to the catch of the fleet named.
+# boot/data/g3_data/<fleet>_landings.csv. Catch distributions are fitted to the
+# catch of the fleet they are named after (see data_G3.R).
 #
 # For immature and mature stocks, give each its own g3_stock() with the species
 # as the first name part, e.g. g3_stock(c(species = "fish", "imm"), ...), and

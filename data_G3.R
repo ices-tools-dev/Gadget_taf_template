@@ -5,11 +5,14 @@
 #         model.R, the model definitions, and
 #         catch.csv, survey_index.csv (data)
 
-# Each CSV in boot/data/g3_data is one data set, named after the file:
-# - landings_<fleet>: year, step, weight (kg)
-# - ldist_<fleet>, aldist_<fleet>: year, step, [age,] length, number
-# - si_<name>: year, step, [length,] number or weight; one length group per
-#   file, or no length column for the whole stock
+# Each CSV in boot/data/g3_data is one data set, named after the file
+# <source>_<type> (the names gadgetutils::g3_iterative_default_grouping()
+# expects), where source is a fleet or survey of the model:
+# - <fleet>_landings: year, step, weight (kg)
+# - <fleet>_ldist, <fleet>_aldist: year, step, [age,] length, number
+# - <fleet>_matp, <fleet>_sexdist: year, step, stock, [age,] length, number
+# - <survey>_SI, <survey>_len<n>SI: year, step, [length,] number or weight;
+#   one length group per file, or no length column for the whole stock
 # Length groups are written as intervals, [10,14) or [50,Inf), and age groups
 # as single ages or [2,4], which gadget3 reads directly. Within a length
 # distribution, write every length group of the year and step, with zeros, so
@@ -17,6 +20,8 @@
 # fleet) are passed on to gadget3 unchanged.
 
 library(TAF)
+
+source("utilities_model_G3.R")
 
 mkdir("data")
 
@@ -36,29 +41,34 @@ g3_data <- lapply(g3_data, function(x) {
   x
 })
 
-if (!any(grepl("^landings_", names(g3_data)))) {
-  stop("no landings_<fleet> data in boot/data/g3_data")
+type <- g3_data_type(names(g3_data))
+if (anyNA(type)) {
+  stop("data sets not named <source>_<type>: ",
+       paste(names(g3_data)[is.na(type)], collapse = ", "))
+}
+if (!any(type == "landings")) {
+  stop("no <fleet>_landings data in boot/data/g3_data")
 }
 
 # The model definitions, for the model and output steps. Every fleet named
 # in the data must be a fleet of the model
 cp(taf.data.path("model.R"), "data/model.R")
 source("data/model.R")
-fleet_data <- names(g3_data)[grepl("^(landings|a?ldist|sdist)_", names(g3_data))]
-unknown <- setdiff(sub("^[^_]*_", "", fleet_data),
+fleet_data <- names(g3_data)[type %in% c("landings", "catch")]
+unknown <- setdiff(g3_data_source(fleet_data),
                    vapply(fleets, function(f) f$name, character(1)))
 if (length(unknown) > 0) {
   stop("no fleet ", paste(unknown, collapse = ", "), " in boot/data/model.R")
 }
 
 # Tables for the report: landings in tonnes by year, and the survey indices
-landings <- names(g3_data)[grepl("^landings_", names(g3_data))]
+landings <- names(g3_data)[type == "landings"]
 catch <- do.call(rbind, lapply(landings, function(n) {
   x <- aggregate(weight ~ year, g3_data[[n]], sum)
-  data.frame(fleet = sub("^landings_", "", n), year = x$year,
+  data.frame(fleet = g3_data_source(n), year = x$year,
              landings = x$weight / 1e3)
 }))
-si <- names(g3_data)[grepl("^si_", names(g3_data))]
+si <- names(g3_data)[type == "index"]
 survey_index <- do.call(rbind, lapply(si, function(n) {
   x <- g3_data[[n]]
   data.frame(index = n, year = x$year, step = x$step,
