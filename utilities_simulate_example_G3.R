@@ -105,10 +105,10 @@ sample_ldist <- function(cn, n, steps) {
   }))
 }
 ldist_comm <- sample_ldist(c_comm, 1500, 1:2)
-ldist_surv <- sample_ldist(c_surv, 1000, s$survey_steps[["surv"]])
+ldist_surv <- sample_ldist(c_surv, 1000, fleet_settings$surv$survey_step)
 
 # Age-length key from the survey: 400 aged fish a year
-aldist_surv <- do.call(rbind, lapply(which(st == s$survey_steps[["surv"]]), function(t) {
+aldist_surv <- do.call(rbind, lapply(which(st == fleet_settings$surv$survey_step), function(t) {
   p <- c_surv[, 1, , t]
   x <- matrix(stats::rmultinom(1, 400, p / sum(p)), nrow(p))
   data.frame(year = yr[t], step = st[t],
@@ -123,7 +123,7 @@ aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
 si_groups <- list(c(10, 30), c(30, 50), c(50, Inf))
 for (g in si_groups) {
   in_group <- lower >= g[1] & lower < g[2]
-  t <- which(st == s$survey_steps[["surv"]])
+  t <- which(st == fleet_settings$surv$survey_step)
   n <- apply(num[in_group, 1, , t + 1, drop = FALSE], 4, sum)
   si <- data.frame(year = yr[t], step = st[t],
                    length = sprintf("[%g,%g)", g[1], g[2]),
@@ -143,7 +143,7 @@ mat <- data.frame(mat_l50 = 50, mat_alpha = 0.25)
 write.csv(mat, "boot/initial/data/maturity.csv", row.names = FALSE)
 
 # The simulated stock: recruitment, SSB, total biomass, catch and Fbar
-truth_summary <- util_model_summary(r, mat$mat_l50, mat$mat_alpha, s)
+truth_summary <- util_model_summary(r, mat$mat_l50, mat$mat_alpha)
 write.csv(signif(truth_summary, 6), "boot/initial/data/g3_data_truth.csv",
           row.names = FALSE)
 print(truth_summary)
