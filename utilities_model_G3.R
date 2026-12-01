@@ -3,9 +3,9 @@
 
 # The model definitions are in data/model.R (boot/initial/data/model.R).
 # Scripts source("data/model.R") before calling util_model_build(), which reads
-# the definitions from the calling script. The model
-# is code, not a configuration file: edit the settings and the functions below
-# to describe how the stocks and fleets are modelled. The example is a single
+# the definitions from the calling script. The model is code, not a
+# configuration file: edit the functions below to describe how the stocks and
+# fleets are modelled. The example is a single
 # stock with half-year steps, one commercial fleet (landings data) and one
 # survey fleet, fitted to length distributions, age-length keys and
 # length-group survey indices.
@@ -17,12 +17,6 @@
 # .l50), so it is shared by the stocks of a species.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
-
-g3_settings <- list(
-  # Survey indices whose slope on the model abundance (log scale) is
-  # estimated; the others are proportional (slope 1)
-  si_free_slope = character()
-)
 
 # The species of the stocks (the first part of their names). The template
 # models one species: the recruitment parameters are by species
@@ -98,10 +92,8 @@ g3_end_year <- function(d) {
 #
 # d: list of data frames from data/g3_data.rds
 # end_year: last data year
-# s: settings
 # env: where data/model.R was sourced; by default the caller
-util_model_actions <- function(d, end_year, s = g3_settings,
-                               env = parent.frame()) {
+util_model_actions <- function(d, end_year, env = parent.frame()) {
   m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
@@ -210,7 +202,11 @@ util_model_actions <- function(d, end_year, s = g3_settings,
       g3l_abundancedistribution(
         name, d[[name]], stocks = stocks,
         function_f = g3l_distribution_surveyindices_log(
-          alpha = NULL, beta = if (name %in% s$si_free_slope) NULL else 1
+          # Slope on the model abundance (log scale): <index>.sibeta, 1 for a
+          # proportional index, NaN for a slope fitted by regression
+          alpha = NULL,
+          beta = g3_parameterized(paste0(name, ".sibeta"), value = 1,
+                                  optimise = FALSE)
         ),
         report = TRUE, nll_breakdown = TRUE
       )
@@ -239,10 +235,10 @@ g3_params_update <- function(template, params) {
 #
 # params: optional data frame (switch, value) of parameter values to use as
 # starting values, e.g. last year's estimates
-util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
+util_model_build <- function(d, end_year, params = NULL,
                              env = parent.frame()) {
   m <- util_model_def(env)
-  actions <- util_model_actions(d, end_year, s, env)
+  actions <- util_model_actions(d, end_year, env)
   actions <- c(actions, list(g3a_report_detail(actions)))
   tmb_model <- g3_to_tmb(actions)
   tmb_param <- m$init_params(attr(tmb_model, "parameter_template"), m$stocks)

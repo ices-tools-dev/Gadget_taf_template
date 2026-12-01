@@ -83,5 +83,8 @@ init_params <- function(template, stocks) {
     g3_init_val("*.*.l50", stats::median(midlen), lower = min(midlen),
                 upper = max(midlen)) |>
     g3_init_val("*_weight", 1, optimise = FALSE) |>
+    # Survey index slopes (log scale): 1 for a proportional index, NaN for a
+    # slope fitted by regression
+    g3_init_val("*.sibeta", 1, optimise = FALSE) |>
     g3_init_val("hr.#", 0, optimise = FALSE)
 }

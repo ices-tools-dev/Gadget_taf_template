@@ -107,8 +107,6 @@ that calls it.
 
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
 
-- `g3_settings`: the survey indices with an estimated slope
-  (`si_free_slope`).
 - `util_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
@@ -124,6 +122,9 @@ that calls it.
 A fleet of `model.R` with a `survey_step` in `fleet_settings` is a survey
 fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.
 Each catch distribution is fitted to the catch of its fleet.
+Each survey index has a slope on the model abundance (log scale), the
+parameter `<index>.sibeta`: 1, a proportional index, or NaN for a slope fitted
+by regression. `init_params()` in `model.R` sets them.
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
 fleet's share (gadget3's `<fleet>.quota.prop`). Recruitment in projection
@@ -263,8 +264,7 @@ writes the stock summary, retrospective and input plots and rounded tables.
    large, the initial stock and recruitment are too small for the landings;
    raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
    the stock's known size, lower them.
-3. Edit `utilities_model_G3.R`: settings, stock actions and likelihood
-   components.
+3. Edit `utilities_model_G3.R`: stock actions and likelihood components.
    For immature and mature stocks, give each its own `g3_stock()` in
    `model.R`, with the species as the first name part and a maturity name
    part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);

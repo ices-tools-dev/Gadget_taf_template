@@ -5,7 +5,7 @@
 # boot/initial/data/g3_data with your own stock's data and delete this script.
 
 # Before: boot/initial/data/model.R (model definitions),
-#         utilities_model_G3.R (settings)
+#         utilities_model_G3.R
 # After:  boot/initial/data/g3_data/*.csv, boot/initial/data/maturity.csv,
 #         boot/initial/data/g3_data_truth.csv (the simulated stock, to compare
 #         the fit with)
@@ -16,7 +16,6 @@ source("utilities_model_G3.R")
 source("boot/initial/data/model.R") # model definitions
 
 set.seed(20261130)
-s <- g3_settings
 end_year <- 2025
 years <- start_year:end_year
 out_dir <- "boot/initial/data/g3_data"
