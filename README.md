@@ -291,5 +291,5 @@ the assessment. It runs the model definitions of
 - multinomial length and age-length samples;
 - length-group survey indices with lognormal error (CV 0.25).
 
-The fit recovers the simulated stock: SSB and Fbar within 5% of the truth up
+The fit recovers the simulated stock: SSB and Fbar within 6% of the truth up
 to 2020, and within 20% in the last years, where the data say least.
