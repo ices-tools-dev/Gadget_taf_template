@@ -13,6 +13,8 @@
 # as the first name part and a maturity name part, e.g.
 # g3_stock(c(species = "fish", maturity = "imm"), ...) and maturity = "mat",
 # and put both in stocks. SSB is then the mature stock. See the README.
+#
+# The lists of stocks and fleets are named by their gadget3 names.
 
 library(gadget3)
 
@@ -35,11 +37,11 @@ fish <- g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
 # Maximum number of length groups a fish can grow in a time step
 mlgg <- 5
 
-stocks <- list(fish)
+stocks <- list(fish = fish)
 
 # Fleets ##################################################################
 
 comm <- g3_fleet("comm") |> g3s_livesonareas(area)  # commercial
 surv <- g3_fleet("surv") |> g3s_livesonareas(area)  # survey
 
-fleets <- list(comm, surv)
+fleets <- list(comm = comm, surv = surv)

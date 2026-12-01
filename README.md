@@ -110,7 +110,7 @@ that calls it.
   the years of landings that split the projected harvest rate among the
   commercial fleets (`hr_share_years`), the survey indices with an estimated
   slope (`si_free_slope`), and optimiser settings.
-- `g3_model_actions()`: stock, fleet and likelihood actions for the model
+- `util_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
   distributions, an age-length key and three length-group indices.
@@ -268,7 +268,7 @@ writes the stock summary, retrospective and input plots and rounded tables.
    For immature and mature stocks, give each its own `g3_stock()` in
    `model.R`, with the species as the first name part and a maturity name
    part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);
-   SSB is then the mature stock. In `g3_model_actions()`, recruit into the
+   SSB is then the mature stock. In `util_model_actions()`, recruit into the
    immature stock only, mature it into the mature one
    (`g3a_growmature(maturity_f =, output_stocks =)`,
    `g3a_age(output_stocks =)`), and share the growth, recruitment and weight

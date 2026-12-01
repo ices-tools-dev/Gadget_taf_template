@@ -37,11 +37,6 @@ g3_settings <- list(
   cv_floor = 0.01
 )
 
-# A list of stocks or fleets, named by their gadget3 names
-g3_by_name <- function(x) {
-  stats::setNames(x, vapply(x, function(st) st$name, character(1)))
-}
-
 # The species of the stocks (the first part of their names). The template
 # models one species: the recruitment parameters are by species
 g3_species <- function(stocks) {
@@ -59,7 +54,7 @@ util_mature_stocks <- function(stocks) {
     parts <- st$name_parts
     any(names(parts) %in% "maturity" & parts == "mat")
   }, logical(1))
-  vapply(stocks[mature], function(st) st$name, character(1))
+  names(stocks)[mature]
 }
 
 # Youngest and oldest ages of the stocks
@@ -71,8 +66,8 @@ g3_max_age <- function(stocks) {
 }
 
 # Commercial fleets: the names of the fleets that are not surveys
-g3_comm_fleets <- function(fleets, s = g3_settings) {
-  fleets <- names(g3_by_name(fleets))
+util_comm_fleets <- function(fleets, s = g3_settings) {
+  fleets <- names(fleets)
   missing <- setdiff(names(s$survey_steps), fleets)
   if (length(missing) > 0) {
     stop("g3_settings$survey_steps: no fleet ", paste(missing, collapse = ", "),
@@ -118,13 +113,13 @@ g3_end_year <- function(d) {
 # end_year: last data year
 # s: settings
 # env: where data/model.R was sourced; by default the caller
-g3_model_actions <- function(d, end_year, s = g3_settings,
-                             env = parent.frame()) {
+util_model_actions <- function(d, end_year, s = g3_settings,
+                               env = parent.frame()) {
   m <- g3_model_def(env)
-  stocks <- g3_by_name(m$stocks)
-  fleets <- g3_by_name(m$fleets)
+  stocks <- m$stocks
+  fleets <- m$fleets
   species <- g3_species(stocks)
-  comm <- g3_comm_fleets(fleets, s)
+  comm <- util_comm_fleets(fleets, s)
   if (length(comm) == 0) stop("no commercial fleet in data/model.R")
   missing <- comm[!paste0(comm, "_landings") %in% names(d)]
   if (length(missing) > 0) {
@@ -295,14 +290,14 @@ g3_params_update <- function(template, params) {
 util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
                              env = parent.frame()) {
   m <- g3_model_def(env)
-  actions <- g3_model_actions(d, end_year, s, env)
+  actions <- util_model_actions(d, end_year, s, env)
   actions <- c(actions, list(g3a_report_detail(actions)))
   tmb_model <- g3_to_tmb(actions)
   tmb_param <- g3_model_params(attr(tmb_model, "parameter_template"),
                                m$stocks, s)
   if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
   # Shares of the commercial fleets in the projected harvest rate
-  comm <- g3_comm_fleets(m$fleets, s)
+  comm <- util_comm_fleets(m$fleets, s)
   share_years <- end_year - seq_len(s$hr_share_years) + 1
   w <- vapply(comm, function(f) {
     x <- d[[paste0(f, "_landings")]]

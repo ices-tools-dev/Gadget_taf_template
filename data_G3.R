@@ -50,13 +50,20 @@ if (!any(type == "landings")) {
   stop("no <fleet>_landings data in boot/data/g3_data")
 }
 
-# The model definitions, for the model and output steps. Every fleet named
-# in the data must be a fleet of the model
+# The model definitions, for the model and output steps. The stocks and
+# fleets are named by their gadget3 names, and every fleet named in the data
+# must be a fleet of the model
 cp(taf.data.path("model.R"), "data/model.R")
 source("data/model.R")
+for (x in list(stocks = stocks, fleets = fleets)) {
+  g3_names <- vapply(x, function(st) st$name, character(1))
+  if (!identical(names(x), unname(g3_names))) {
+    stop("boot/data/model.R: name the stocks and fleets by their gadget3 ",
+         "names: ", paste(g3_names, collapse = ", "))
+  }
+}
 fleet_data <- names(g3_data)[type %in% c("landings", "catch")]
-unknown <- setdiff(g3_data_source(fleet_data),
-                   vapply(fleets, function(f) f$name, character(1)))
+unknown <- setdiff(g3_data_source(fleet_data), names(fleets))
 if (length(unknown) > 0) {
   stop("no fleet ", paste(unknown, collapse = ", "), " in boot/data/model.R")
 }
