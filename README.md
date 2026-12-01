@@ -53,12 +53,17 @@ model definition. Data only flow forwards.
 ## Running
 
 ``` r
+install.packages("TAF")
+install.packages("icesTAF")
+install.packages("icesAdvice")
+
 library(TAF)
 install.packages(deps(installed = FALSE),
                  repos = c("https://gadget-framework.r-universe.dev",
                            "https://ices-tools-prod.r-universe.dev",
                            "https://flr.r-universe.dev",
                            "https://cloud.r-project.org"))
+install.packages("gadget3")
 taf.boot()
 source.all()
 ```
