@@ -23,7 +23,7 @@ library(TAF)
 library(gadget3)
 
 source("utilities_model_G3.R")
-source("data/model.R") # stocks, fleets
+source("data/model.R") # model definitions
 
 # Number of simulations in each scenario: few for a quick test run, more for
 # advice
@@ -42,7 +42,7 @@ int.yr <- base.yr + 1
 advice.yr <- base.yr + 2
 advice.yrp1 <- base.yr + 3
 proj_years <- c(int.yr, advice.yr, advice.yrp1)
-stopifnot(g3_settings$project_years == length(proj_years))
+stopifnot(project_years == length(proj_years))
 
 # Years whose recruitment estimates are resampled (the last years are poorly
 # estimated, so left out); adjust accordingly
@@ -71,7 +71,7 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 # Projection model
 # ====================================================================
 
-model <- g3_model_build(data, end_year, stocks, fleets, params = params)
+model <- g3_model_build(data, end_year, params = params)
 p <- model$tmb_param
 p$value$project_years <- length(proj_years)
 p$value$report_detail <- 1

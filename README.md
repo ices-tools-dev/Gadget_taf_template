@@ -14,7 +14,7 @@ fit can be checked against the simulated truth (`boot/data/g3_data_truth.csv`).
 
 ``` mermaid
 flowchart TD
-  A[("<b>boot/initial/data</b><br/>g3_data (CSV), model.R (stocks, fleets),<br/>maturity, reference points, TAC, stock info")]
+  A[("<b>boot/initial/data</b><br/>g3_data (CSV), model.R (model definitions),<br/>maturity, reference points, TAC, stock info")]
   B[("<b>boot/data</b>")]
   C[("<b>data</b><br/>g3_data.rds, model.R, catch, survey index")]
   D[("<b>model</b><br/>iterative reweighting, fit, retrospective,<br/>leave-one-out, jitter, forecast")]
@@ -97,25 +97,23 @@ Each step runs its own scripts, which read data and write the next folder.
 
 A Gadget3 model is R code, not a configuration file. It is in two parts.
 
-The stocks and fleets are `g3_stock()` and `g3_fleet()` objects in
-`boot/initial/data/model.R`, which defines two lists, `stocks` and `fleets`.
-It is a TAF input like the data: `taf.boot()` copies it to `boot/data`, and
-`data.R` copies it to `data/model.R`, checking that every fleet named in the
-data is one of its fleets. The scripts that need the stocks and fleets
-`source("data/model.R")` and pass them to the functions of
-`utilities_model_G3.R`. The stock objects hold the length groups and ages:
-the recruitment age, the plus group and the bounds of the growth and
-selection parameters come from them.
+`boot/initial/data/model.R` holds the model definitions. It is a TAF input
+like the data: `taf.boot()` copies it to `boot/data`, and `data.R` copies it
+to `data/model.R`, checking that every fleet named in the data is one of its
+fleets. The scripts that need the model definitions
+`source("data/model.R")`; `g3_model_build()` then reads them from the script
+that calls it.
 
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
 
-- `g3_settings`: years, steps, the step of each survey fleet
-  (`survey_steps`), Fbar ages, projection years, the survey indices with an
-  estimated slope (`si_free_slope`), the stocks counted in SSB
-  (`ssb_stocks`), optimiser settings, and the grouping of likelihood
-  components in the iterative reweighting.
-- `g3_model_actions()`: stock, fleet and likelihood actions for the stocks
-  and fleets of `data/model.R`. The example is a single stock with half-year
+- `g3_settings`: the step of each survey fleet (`survey_steps`), Fbar ages,
+  the years of landings that split the projected harvest rate among the
+  commercial fleets (`hr_share_years`), the survey indices with an estimated
+  slope (`si_free_slope`), the stocks counted in SSB (`ssb_stocks`),
+  optimiser settings, and the grouping of likelihood components in the
+  iterative reweighting.
+- `g3_model_actions()`: stock, fleet and likelihood actions for the model
+  definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
   distributions, an age-length key and three length-group indices.
 - `g3_model_params()`: starting values, bounds and which parameters are
@@ -257,11 +255,9 @@ writes the stock summary, retrospective and input plots and rounded tables.
 1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
    above. Then delete `utilities_simulate_example_G3.R`,
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
-2. Edit `boot/initial/data/model.R`: the stocks (species, length groups,
-   ages, areas; e.g. immature and mature) and the fleets, one for each
-   `landings_<fleet>` file plus the surveys.
-3. Edit `utilities_model_G3.R`: settings (years, steps, the survey fleets'
-   steps, Fbar ages), stock actions, likelihood components, starting values
+2. Edit the model definitions in `boot/initial/data/model.R`.
+3. Edit `utilities_model_G3.R`: settings (the survey fleets' steps, Fbar
+   ages), stock actions, likelihood components, starting values
    and bounds, and the reweighting groups. Before fitting, run the model once
    at the starting values (`model$r_model(model$tmb_param)`): if the
    understocking component is large, the initial stock and recruitment are
@@ -287,9 +283,8 @@ writes the stock summary, retrospective and input plots and rounded tables.
 ## Example
 
 `utilities_simulate_example_G3.R` made the example data, but is not part of
-the assessment. It runs the stock and fleets of `boot/initial/data/model.R`
-with known
-parameters and a known harvest rate. The data are sampled from that model run:
+the assessment. It runs the model definitions of
+`boot/initial/data/model.R` with known parameters and a known harvest rate. The data are sampled from that model run:
 - multinomial length and age-length samples;
 - length-group survey indices with lognormal error (CV 0.25).
 

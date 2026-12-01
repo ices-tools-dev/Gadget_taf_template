@@ -1,10 +1,11 @@
 # Gadget3 model actions, parameters and summaries, shared by the model, output
 # and report scripts
 
-# The stocks and fleets are objects in data/model.R (boot/initial/data/model.R),
-# which the scripts source and pass to the functions here. The model is code,
-# not a configuration file: edit the settings and the functions below to
-# describe how the stocks and fleets are modelled. The example is a single
+# The model definitions are in data/model.R (boot/initial/data/model.R).
+# Scripts source("data/model.R") before calling g3_model_build(), which reads
+# the definitions from the calling script. The model
+# is code, not a configuration file: edit the settings and the functions below
+# to describe how the stocks and fleets are modelled. The example is a single
 # stock with half-year steps, one commercial fleet (landings data) and one
 # survey fleet, fitted to length distributions, age-length keys and
 # length-group survey indices.
@@ -18,15 +19,9 @@
 library(gadget3)
 
 g3_settings <- list(
-  start_year = 1995,
-  step_lengths = c(6, 6),        # months in each step
-  mlgg = 5,                      # maximum length-group growth in a step
   # Survey fleets and the step each is in (a survey takes a nominal 1 kg)
   survey_steps = c(surv = 1),
   fbar_ages = 4:8,
-  # Years with no catch at age (the stock is projected after the last data
-  # year): the intermediate year, the advice year and the year after
-  project_years = 3,
   # The harvest rate of a projection year is split among the commercial
   # fleets by their share of the landings in the last hr_share_years data
   # years
@@ -87,6 +82,19 @@ g3_comm_fleets <- function(fleets, s = g3_settings) {
   setdiff(fleets, names(s$survey_steps))
 }
 
+# The model definitions of data/model.R, as sourced into env (the script that
+# calls g3_model_build())
+g3_model_def <- function(env) {
+  vars <- c("start_year", "step_lengths", "project_years", "mlgg", "stocks",
+            "fleets")
+  missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
+  if (length(missing) > 0) {
+    stop(paste(missing, collapse = ", "), " not found: ",
+         "source(\"data/model.R\") before building the model")
+  }
+  mget(vars, envir = env, inherits = TRUE)
+}
+
 # Last data year: the last year with landings
 g3_end_year <- function(d) {
   max(unlist(lapply(d[grepl("^landings_", names(d))], function(x) x$year)))
@@ -96,11 +104,13 @@ g3_end_year <- function(d) {
 #
 # d: list of data frames from data/g3_data.rds
 # end_year: last data year
-# stocks, fleets: lists of stocks and fleets, from data/model.R
 # s: settings
-g3_model_actions <- function(d, end_year, stocks, fleets, s = g3_settings) {
-  stocks <- g3_by_name(stocks)
-  fleets <- g3_by_name(fleets)
+# env: where data/model.R was sourced; by default the caller
+g3_model_actions <- function(d, end_year, s = g3_settings,
+                             env = parent.frame()) {
+  m <- g3_model_def(env)
+  stocks <- g3_by_name(m$stocks)
+  fleets <- g3_by_name(m$fleets)
   species <- g3_species(stocks)
   comm <- g3_comm_fleets(fleets, s)
   if (length(comm) == 0) stop("no commercial fleet in data/model.R")
@@ -109,7 +119,7 @@ g3_model_actions <- function(d, end_year, stocks, fleets, s = g3_settings) {
     stop("no landings_<fleet> data for the commercial fleet ",
          paste(missing, collapse = ", "))
   }
-  proj_years <- seq(end_year + 1, length.out = s$project_years)
+  proj_years <- seq(end_year + 1, length.out = m$project_years)
   # A parameter for each projection year (g3_param_table is only available
   # inside model formulas)
   proj_table <- function(name, value) {
@@ -139,7 +149,7 @@ g3_model_actions <- function(d, end_year, stocks, fleets, s = g3_settings) {
       run_f = quote(cur_time == 0L && age > stock__minage)
     ),
     g3a_renewal_normalcv(stock, factor_f = rec, run_step = 1),
-    g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = s$mlgg)),
+    g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = m$mlgg)),
     g3a_naturalmortality(stock),
     g3a_age(stock)
   ))
@@ -177,7 +187,7 @@ g3_model_actions <- function(d, end_year, stocks, fleets, s = g3_settings) {
   # Surveys: a nominal 1 kg in their step, so they remove nothing
   surv_fleet <- function(f) {
     surv_landings <- data.frame(
-      year = s$start_year:end_year, step = s$survey_steps[[f]], weight = 1
+      year = m$start_year:end_year, step = s$survey_steps[[f]], weight = 1
     )
     g3a_predate(
       fleets[[f]], stocks,
@@ -221,7 +231,7 @@ g3_model_actions <- function(d, end_year, stocks, fleets, s = g3_settings) {
   )
 
   c(
-    list(g3a_time(s$start_year, end_year, step_lengths = s$step_lengths)),
+    list(g3a_time(m$start_year, end_year, step_lengths = m$step_lengths)),
     stock_actions, fleet_actions, likelihood_actions
   )
 }
@@ -266,19 +276,22 @@ g3_params_update <- function(template, params) {
 
 # TMB model with the bounds penalty, and the matching R model
 #
-# stocks, fleets: lists of stocks and fleets, from data/model.R
+# The model definitions are those of data/model.R, which the calling script
+# has sourced (or as sourced into env).
+#
 # params: optional data frame (switch, value) of parameter values to use as
 # starting values, e.g. last year's estimates
-g3_model_build <- function(d, end_year, stocks, fleets, params = NULL,
-                           s = g3_settings) {
-  actions <- g3_model_actions(d, end_year, stocks, fleets, s)
+g3_model_build <- function(d, end_year, params = NULL, s = g3_settings,
+                           env = parent.frame()) {
+  m <- g3_model_def(env)
+  actions <- g3_model_actions(d, end_year, s, env)
   actions <- c(actions, list(g3a_report_detail(actions)))
   tmb_model <- g3_to_tmb(actions)
-  tmb_param <- g3_model_params(attr(tmb_model, "parameter_template"), stocks,
-                               s)
+  tmb_param <- g3_model_params(attr(tmb_model, "parameter_template"),
+                               m$stocks, s)
   if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
   # Shares of the commercial fleets in the projected harvest rate
-  comm <- g3_comm_fleets(fleets, s)
+  comm <- g3_comm_fleets(m$fleets, s)
   share_years <- end_year - seq_len(s$hr_share_years) + 1
   w <- vapply(comm, function(f) {
     x <- d[[paste0("landings_", f)]]

@@ -4,7 +4,7 @@
 # The example is a simulated stock, so the template holds no real data. Replace
 # boot/initial/data/g3_data with your own stock's data and delete this script.
 
-# Before: boot/initial/data/model.R (stocks and fleets),
+# Before: boot/initial/data/model.R (model definitions),
 #         utilities_model_G3.R (settings)
 # After:  boot/initial/data/g3_data/*.csv, boot/initial/data/maturity.csv,
 #         boot/initial/data/g3_data_truth.csv (the simulated stock, to compare
@@ -12,12 +12,12 @@
 
 library(gadget3)
 source("utilities_model_G3.R")
-source("boot/initial/data/model.R") # stocks (fish), fleets (comm, surv)
+source("boot/initial/data/model.R") # model definitions
 
 set.seed(20261130)
 s <- g3_settings
 end_year <- 2025
-years <- s$start_year:end_year
+years <- start_year:end_year
 out_dir <- "boot/initial/data/g3_data"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -25,12 +25,12 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 # known harvest rate, and its survey, which removes (almost) nothing
 stock <- fish
 actions <- list(
-  g3a_time(s$start_year, end_year, step_lengths = s$step_lengths),
+  g3a_time(start_year, end_year, step_lengths = step_lengths),
   g3a_initialconditions_normalcv(
     stock, run_f = quote(cur_time == 0L && age > stock__minage)
   ),
   g3a_renewal_normalcv(stock, run_step = 1),
-  g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = s$mlgg)),
+  g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = mlgg)),
   g3a_naturalmortality(stock),
   g3a_age(stock),
   g3a_predate(

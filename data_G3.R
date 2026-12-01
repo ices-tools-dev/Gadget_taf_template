@@ -2,7 +2,7 @@
 
 # Before: g3_data/*.csv, model.R (boot/data)
 # After:  g3_data.rds, the model data as a list of data frames,
-#         model.R, the stocks and fleets of the model, and
+#         model.R, the model definitions, and
 #         catch.csv, survey_index.csv (data)
 
 # Each CSV in boot/data/g3_data is one data set, named after the file:
@@ -40,8 +40,8 @@ if (!any(grepl("^landings_", names(g3_data)))) {
   stop("no landings_<fleet> data in boot/data/g3_data")
 }
 
-# The stocks and fleets of the model, for the model and output steps. Every
-# fleet named in the data must be a fleet of the model
+# The model definitions, for the model and output steps. Every fleet named
+# in the data must be a fleet of the model
 cp(taf.data.path("model.R"), "data/model.R")
 source("data/model.R")
 fleet_data <- names(g3_data)[grepl("^(landings|a?ldist|sdist)_", names(g3_data))]

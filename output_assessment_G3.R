@@ -9,7 +9,7 @@ library(gadget3)
 library(icesAdvice)
 
 source("utilities_model_G3.R")
-source("data/model.R") # stocks, fleets
+source("data/model.R") # model definitions
 
 mkdir("output/assessment")
 
@@ -21,7 +21,7 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 end_year <- g3_end_year(data)
 
 # Rerun the fitted model for its detailed report
-model <- g3_model_build(data, end_year, stocks, fleets)
+model <- g3_model_build(data, end_year)
 report <- function(params) {
   p <- g3_params_update(model$tmb_param, params)
   p$value$report_detail <- 1

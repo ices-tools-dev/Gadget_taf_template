@@ -1,10 +1,8 @@
-# Gadget3 stocks and fleets
+# Gadget3 model definitions
 #
 # Copied to data/model.R by data.R, and sourced from there by the scripts that
-# need the stock and fleet objects. Defines:
-#
-#   stocks  list of g3_stock(): the stocks of the model
-#   fleets  list of g3_fleet(): the fleets that catch them
+# need the model definitions (g3_model_build() reads them from the script that
+# calls it).
 #
 # A fleet with a step in g3_settings$survey_steps (utilities_model_G3.R) is a
 # survey fleet; every other fleet is commercial, with its landings in
@@ -17,6 +15,14 @@
 
 library(gadget3)
 
+# Time ####################################################################
+
+start_year <- 1995
+step_lengths <- c(6, 6)
+# Years with no catch at age (the stock is projected after the last data
+# year): the intermediate year, the advice year and the year after
+project_years <- 3
+
 area <- c(area = 1L)
 
 # Stocks ##################################################################
@@ -24,6 +30,9 @@ area <- c(area = 1L)
 fish <- g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
   g3s_livesonareas(area) |>
   g3s_age(1L, 12L)
+
+# Maximum number of length groups a fish can grow in a time step
+mlgg <- 5
 
 stocks <- list(fish)
 

@@ -12,7 +12,7 @@ library(TAF)
 library(FLCore)
 
 source("utilities_model_G3.R")
-source("data/model.R") # stocks, fleets
+source("data/model.R") # model definitions
 
 info_path <- taf.data.path("stock_info.csv")
 if (file.exists(info_path)) {

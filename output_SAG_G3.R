@@ -12,7 +12,7 @@ library(TAF)
 library(icesSAG)
 
 source("utilities_model_G3.R")
-source("data/model.R") # stocks, fleets
+source("data/model.R") # model definitions
 
 mkdir("output/sag")
 
