@@ -101,7 +101,7 @@ A Gadget3 model is R code, not a configuration file. It is in two parts.
 like the data: `taf.boot()` copies it to `boot/data`, and `data.R` copies it
 to `data/model.R`, checking that every fleet named in the data is one of its
 fleets. The scripts that need the model definitions
-`source("data/model.R")`; `g3_model_build()` then reads them from the script
+`source("data/model.R")`; `util_model_build()` then reads them from the script
 that calls it.
 
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
@@ -109,21 +109,20 @@ that calls it.
 - `g3_settings`: the step of each survey fleet (`survey_steps`), Fbar ages,
   the years of landings that split the projected harvest rate among the
   commercial fleets (`hr_share_years`), the survey indices with an estimated
-  slope (`si_free_slope`), the stocks counted in SSB (`ssb_stocks`), and
-  optimiser settings.
+  slope (`si_free_slope`), and optimiser settings.
 - `g3_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
   distributions, an age-length key and three length-group indices.
 - `g3_model_params()`: starting values, bounds and which parameters are
   estimated.
-- `g3_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
+- `util_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
   and F at age, and the yearly recruitment, SSB, total biomass, catch and
   Fbar, from the model's detailed report, summed over the stocks. The model
   is length based, so F at age is `-log(1 - C/N)` from catch and numbers at
   age. SSB uses the maturity ogive by length in `boot/data/maturity.csv`,
-  or, with `ssb_stocks` set, the biomass of those stocks (e.g. the mature
-  stock).
+  or, in a model with a mature stock (a stock with the name part
+  `maturity = "mat"`), the biomass of the mature stock.
 
 A fleet of `model.R` with a step in `g3_settings$survey_steps` is a survey
 fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.
@@ -267,8 +266,9 @@ writes the stock summary, retrospective and input plots and rounded tables.
    too small for the landings; raise `init.scalar`, lower `init.F` or raise
    `rec`; if SSB is far above the stock's known size, lower them.
    For immature and mature stocks, give each its own `g3_stock()` in
-   `model.R`, with the species as the first name part
-   (`c(species = "fish", "imm")`). In `g3_model_actions()`, recruit into the
+   `model.R`, with the species as the first name part and a maturity name
+   part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);
+   SSB is then the mature stock. In `g3_model_actions()`, recruit into the
    immature stock only, mature it into the mature one
    (`g3a_growmature(maturity_f =, output_stocks =)`,
    `g3a_age(output_stocks =)`), and share the growth, recruitment and weight

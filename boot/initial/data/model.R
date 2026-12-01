@@ -1,7 +1,7 @@
 # Gadget3 model definitions
 #
 # Copied to data/model.R by data.R, and sourced from there by the scripts that
-# need the model definitions (g3_model_build() reads them from the script that
+# need the model definitions (util_model_build() reads them from the script that
 # calls it).
 #
 # A fleet with a step in g3_settings$survey_steps (utilities_model_G3.R) is a
@@ -10,8 +10,9 @@
 # catch of the fleet they are named after (see data_G3.R).
 #
 # For immature and mature stocks, give each its own g3_stock() with the species
-# as the first name part, e.g. g3_stock(c(species = "fish", "imm"), ...), and
-# put both in stocks. See the README.
+# as the first name part and a maturity name part, e.g.
+# g3_stock(c(species = "fish", maturity = "imm"), ...) and maturity = "mat",
+# and put both in stocks. SSB is then the mature stock. See the README.
 
 library(gadget3)
 

@@ -32,7 +32,7 @@ end_year <- g3_end_year(data)
 params_path <- taf.data.path("g3_config", "params.csv")
 start <- if (file.exists(params_path)) read.taf(params_path) else NULL
 
-model <- g3_model_build(data, end_year, params = start)
+model <- util_model_build(data, end_year, params = start)
 control <- list(maxit = g3_settings$maxit, reltol = g3_settings$reltol)
 
 # ====================================================================

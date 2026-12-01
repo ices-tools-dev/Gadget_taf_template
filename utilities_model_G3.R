@@ -2,7 +2,7 @@
 # and report scripts
 
 # The model definitions are in data/model.R (boot/initial/data/model.R).
-# Scripts source("data/model.R") before calling g3_model_build(), which reads
+# Scripts source("data/model.R") before calling util_model_build(), which reads
 # the definitions from the calling script. The model
 # is code, not a configuration file: edit the settings and the functions below
 # to describe how the stocks and fleets are modelled. The example is a single
@@ -13,8 +13,8 @@
 # A fleet with a step in g3_settings$survey_steps is a survey fleet; every
 # other fleet is commercial, with <fleet>_landings data. Data sets are named
 # <source>_<type> (see data_G3.R); catch distributions are fitted to the catch
-# of their fleet. Fleet selection is by species (<species>.<fleet>.alpha, .l50), so it
-# is shared by the stocks of a species.
+# of their fleet. Fleet selection is by species (<species>.<fleet>.alpha,
+# .l50), so it is shared by the stocks of a species.
 
 library(gadget3)
 
@@ -29,10 +29,6 @@ g3_settings <- list(
   # Survey indices whose slope on the model abundance (log scale) is
   # estimated; the others are proportional (slope 1)
   si_free_slope = character(),
-  # Stocks counted as mature in SSB (e.g. "fish_mat" in a model with immature
-  # and mature stocks); NULL for SSB from the maturity ogive by length in
-  # boot/data/maturity.csv
-  ssb_stocks = NULL,
   # Fitting
   reltol = 1e-10,
   maxit = 2000,
@@ -55,6 +51,17 @@ g3_species <- function(stocks) {
   sp
 }
 
+# The names of the mature stocks: those with a maturity name part of "mat",
+# e.g. g3_stock(c(species = "fish", maturity = "mat"), ...). None in a model
+# without separate mature stocks
+util_mature_stocks <- function(stocks) {
+  mature <- vapply(stocks, function(st) {
+    parts <- st$name_parts
+    any(names(parts) %in% "maturity" & parts == "mat")
+  }, logical(1))
+  vapply(stocks[mature], function(st) st$name, character(1))
+}
+
 # Youngest and oldest ages of the stocks
 g3_min_age <- function(stocks) {
   min(unlist(lapply(stocks, g3_stock_def, "minage")))
@@ -75,7 +82,7 @@ g3_comm_fleets <- function(fleets, s = g3_settings) {
 }
 
 # The model definitions of data/model.R, as sourced into env (the script that
-# calls g3_model_build())
+# calls util_model_build())
 g3_model_def <- function(env) {
   vars <- c("start_year", "step_lengths", "project_years", "mlgg", "stocks",
             "fleets")
@@ -285,8 +292,8 @@ g3_params_update <- function(template, params) {
 #
 # params: optional data frame (switch, value) of parameter values to use as
 # starting values, e.g. last year's estimates
-g3_model_build <- function(d, end_year, params = NULL, s = g3_settings,
-                           env = parent.frame()) {
+util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
+                             env = parent.frame()) {
   m <- g3_model_def(env)
   actions <- g3_model_actions(d, end_year, s, env)
   actions <- c(actions, list(g3a_report_detail(actions)))
@@ -315,8 +322,9 @@ g3_model_build <- function(d, end_year, params = NULL, s = g3_settings,
 # run with report_detail = 1), summed over the stocks of the model:
 #   n    numbers at the start of the year
 #   sw   mean weight (kg) at the start of the year
-#   mat  proportion mature at the start of the year: from the length ogive,
-#        or, with g3_settings$ssb_stocks, the share in those stocks
+#   mat  proportion mature at the start of the year: the share in the mature
+#        stocks of a model with mature stocks (util_mature_stocks()), else from
+#        the length ogive
 #   c    numbers caught by the commercial fleets in the year
 #   cw   mean weight (kg) in the catch
 #   f    F, -log(1 - c / n)
@@ -324,7 +332,10 @@ g3_model_build <- function(d, end_year, params = NULL, s = g3_settings,
 # Matrices with years in rows and ages in columns
 #
 # mat_l50, mat_alpha: maturity ogive by length, 1 / (1 + exp(-alpha (l - l50)))
-g3_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings) {
+# env: where data/model.R was sourced; by default the caller
+util_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings,
+                             env = parent.frame()) {
+  mature <- util_mature_stocks(g3_model_def(env)$stocks)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))
   time <- dimnames(r[[paste0("dstart_", stocks[1], "__num")]])$time
@@ -339,10 +350,10 @@ g3_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings) {
     wgt <- r[[paste0("dstart_", st, "__wgt")]]
     lower <- as.numeric(sub(":.*", "", dimnames(num)$length))
     mid <- lower + c(diff(lower), diff(lower)[length(lower) - 1]) / 2
-    ogive <- if (is.null(s$ssb_stocks)) {
+    ogive <- if (length(mature) == 0) {
       1 / (1 + exp(-mat_alpha * (mid - mat_l50)))
     } else {
-      rep(as.numeric(st %in% s$ssb_stocks), length(mid))
+      rep(as.numeric(st %in% mature), length(mid))
     }
     # Biomass caught by the commercial fleets (every fleet but the surveys)
     cons_names <- grep(paste0("^detail_", st, "_.*__cons$"), names(r),
@@ -413,8 +424,9 @@ g3_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings) {
 # Yearly summary from a model report: recruitment (numbers recruited in the
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
 # Fbar over g3_settings$fbar_ages
-g3_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings) {
-  a <- g3_model_atage(r, mat_l50, mat_alpha, s)
+g3_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings,
+                             env = parent.frame()) {
+  a <- util_model_atage(r, mat_l50, mat_alpha, s, env)
   data.frame(
     row.names = NULL,
     year = as.integer(rownames(a$n)),

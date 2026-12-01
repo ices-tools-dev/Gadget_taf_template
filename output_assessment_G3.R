@@ -21,14 +21,14 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 end_year <- g3_end_year(data)
 
 # Rerun the fitted model for its detailed report
-model <- g3_model_build(data, end_year)
+model <- util_model_build(data, end_year)
 report <- function(params) {
   p <- g3_params_update(model$tmb_param, params)
   p$value$report_detail <- 1
   attributes(model$r_model(p))
 }
 r <- report(params)
-atage <- g3_model_atage(r, mat$mat_l50, mat$mat_alpha)
+atage <- util_model_atage(r, mat$mat_l50, mat$mat_alpha)
 summ <- g3_model_summary(r, mat$mat_l50, mat$mat_alpha)
 
 #==================================================================

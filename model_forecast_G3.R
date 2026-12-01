@@ -71,7 +71,7 @@ mat <- read.taf(taf.data.path("maturity.csv"))
 # Projection model
 # ====================================================================
 
-model <- g3_model_build(data, end_year, params = params)
+model <- util_model_build(data, end_year, params = params)
 p <- model$tmb_param
 p$value$project_years <- length(proj_years)
 p$value$report_detail <- 1
