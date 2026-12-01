@@ -6,7 +6,7 @@
 
 library(TAF)
 library(gadget3)
-library(gadgetutils)
+taf.library(gadgetutils) # boot/SOFTWARE.bib
 library(dplyr) # gadgetutils::g3_fit() calls dplyr functions without the prefix
 
 source("utilities_model_G3.R")

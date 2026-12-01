@@ -37,10 +37,13 @@ stock <- FLStock(catch.n = catch.n, catch.wt = catch.wt,
                  mat = flq("maturity", ""),
                  harvest = flq("fatage", "f"))
 
-# Natural mortality by age from the model parameters
+# Natural mortality by age from the model parameters (<stock>.M.<age>; where
+# stocks share an age, that of the first stock)
 params <- readRDS("model/assessment/params.rds")
 ages <- dimnames(stock)$age
-m <- unlist(params$value[paste0(g3_settings$species, ".M.", ages)])
+m_par <- params[grepl("\\.M\\.[0-9]+$", params$switch), ]
+m_age <- sub(".*\\.M\\.", "", m_par$switch)
+m <- vapply(ages, function(a) m_par$value[[match(a, m_age)]][1], numeric(1))
 m(stock)[] <- m
 units(m(stock)) <- "m"
 harvest.spwn(stock)[] <- 0

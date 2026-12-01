@@ -6,7 +6,7 @@
 ##        retrospective and input plots (png), rounded tables (csv)
 
 library(TAF)
-library(gadgetplots)
+taf.library(gadgetplots) # boot/SOFTWARE.bib
 
 mkdir("report/assessment")
 
