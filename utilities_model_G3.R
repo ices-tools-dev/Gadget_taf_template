@@ -328,10 +328,13 @@ util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
     colnames(x) <- ages
     x
   }
+  # Recruits: the renewal numbers of the first step, when recruitment happens
+  # (util_model_actions()). The report repeats them in the later steps of the
+  # year, so these are not summed
   renewal <- grep("^detail_.*__renewalnum$", names(r), value = TRUE)
-  rec <- tapply(Reduce(`+`, lapply(r[renewal], function(x) {
+  rec <- Reduce(`+`, lapply(r[renewal], function(x) {
     apply(x, "time", sum)
-  })), year, sum)
+  }))[first]
   # The recruitment age enters during the first step: its numbers are the
   # recruits, and its weight and maturity those at the start of the second
   # step
