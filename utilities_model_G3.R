@@ -28,13 +28,7 @@ g3_settings <- list(
   hr_share_years = 1,
   # Survey indices whose slope on the model abundance (log scale) is
   # estimated; the others are proportional (slope 1)
-  si_free_slope = character(),
-  # Fitting
-  reltol = 1e-10,
-  maxit = 2000,
-  # Lower bound on the variance of the survey index residuals (log scale) in
-  # the reweighting
-  cv_floor = 0.01
+  si_free_slope = character()
 )
 
 # The species of the stocks (the first part of their names). The template

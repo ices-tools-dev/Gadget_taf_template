@@ -108,8 +108,8 @@ that calls it.
 
 - `g3_settings`: the step of each survey fleet (`survey_steps`), Fbar ages,
   the years of landings that split the projected harvest rate among the
-  commercial fleets (`hr_share_years`), the survey indices with an estimated
-  slope (`si_free_slope`), and optimiser settings.
+  commercial fleets (`hr_share_years`), and the survey indices with an
+  estimated slope (`si_free_slope`).
 - `util_model_actions()`: stock, fleet and likelihood actions for the model
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
@@ -210,6 +210,8 @@ flowchart TD
     `rec.years`. These runs give the probability of SSB below Blim and the
     intervals in `tab_fc_*.csv`.
   - The catch options are the deterministic values.
+
+Which analyses run, and the optimiser settings, are set in `config.R`.
 
 ### output.R
 

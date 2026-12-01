@@ -1,6 +1,6 @@
 # Fit the Gadget3 model, write model results
 
-# Before: data/g3_data.rds, data/model.R,
+# Before: data/g3_data.rds, data/model.R, config.R,
 #         boot/data/g3_config/params.csv (optional)
 # After: model/assessment/params.rds, fit.rds, retro_fit.rds,
 #        iterative/ (the reweighting runs); leaveout.rds and jitter.rds if run
@@ -10,6 +10,7 @@ library(gadget3)
 taf.library(gadgetutils) # boot/SOFTWARE.bib
 library(dplyr) # gadgetutils::g3_fit() calls dplyr functions without the prefix
 
+source("config.R")
 source("utilities_model_G3.R")
 source("data/model.R") # model definitions
 
@@ -33,7 +34,7 @@ params_path <- taf.data.path("g3_config", "params.csv")
 start <- if (file.exists(params_path)) read.taf(params_path) else NULL
 
 model <- util_model_build(data, end_year, params = start)
-control <- list(maxit = g3_settings$maxit, reltol = g3_settings$reltol)
+control <- list(maxit = maxit, reltol = reltol)
 
 # ====================================================================
 # Fit: iterative reweighting of the likelihood components (Taylor et
@@ -43,12 +44,11 @@ control <- list(maxit = g3_settings$maxit, reltol = g3_settings$reltol)
 # The components are weighted in groups, one for each source (fleet or
 # survey) of the data: gadgetutils::g3_iterative_default_grouping()
 
-run_iterative <- TRUE
 if (run_iterative) {
   params <- g3_iterative(
     "model/assessment", wgts = "iterative",
     model = model$tmb_model, params.in = model$tmb_param,
-    cv_floor = g3_settings$cv_floor,
+    cv_floor = cv_floor,
     control = control, use_parscale = TRUE, mc.cores = cores
   )
 } else {
@@ -79,9 +79,8 @@ retro_params <- g3_retro(
 retro_fit <- lapply(retro_params, function(p) g3_fit(model$r_model, p))
 saveRDS(retro_fit, "model/assessment/retro_fit.rds")
 
-# Leave-one-out: refit with each likelihood group left out. Slow, off by
-# default
-run_leaveout <- FALSE
+# Leave-one-out: refit with each likelihood group left out (run_leaveout in
+# config.R)
 if (run_leaveout) {
   leaveout_params <- g3_leaveout(
     "model/assessment", outdir = "leaveout", model = model$tmb_model,
@@ -92,9 +91,8 @@ if (run_leaveout) {
   saveRDS(leaveout, "model/assessment/leaveout.rds")
 }
 
-# Jitter: refit from jittered starting values to check convergence. Slow,
-# off by default
-run_jitter <- FALSE
+# Jitter: refit from jittered starting values to check convergence
+# (run_jitter in config.R)
 if (run_jitter) {
   jitter <- g3_jitter(
     "model/assessment", outdir = "jitter", model = model$tmb_model,
