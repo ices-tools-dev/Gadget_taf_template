@@ -7,7 +7,8 @@
 # Each CSV in boot/data/g3_data is one data set, named after the file:
 # - landings_<fleet>: year, step, weight (kg)
 # - ldist_<fleet>, aldist_<fleet>: year, step, [age,] length, number
-# - si_<name>: year, step, length, number, one length group per file
+# - si_<name>: year, step, [length,] number or weight; one length group per
+#   file, or no length column for the whole stock
 # Length groups are written as intervals, [10,14) or [50,Inf), and age groups
 # as single ages or [2,4], which gadget3 reads directly. Within a length
 # distribution, write every length group of the year and step, with zeros, so
@@ -24,9 +25,19 @@ if (length(files) == 0) stop("no CSV files in boot/data/g3_data")
 
 g3_data <- lapply(files, read.csv, stringsAsFactors = FALSE)
 
-needed <- c("landings_comm")
-missing <- setdiff(needed, names(g3_data))
-if (length(missing) > 0) stop("missing data: ", toString(missing))
+# gadget3 reads age groups either as numbers or as intervals: where a file has
+# both, write single ages as intervals too (4 as [4,4])
+g3_data <- lapply(g3_data, function(x) {
+  if (is.character(x$age) && !all(grepl("^\\[", x$age))) {
+    single <- !grepl("^\\[", x$age)
+    x$age[single] <- paste0("[", x$age[single], ",", x$age[single], "]")
+  }
+  x
+})
+
+if (!any(grepl("^landings_", names(g3_data)))) {
+  stop("no landings_<fleet> data in boot/data/g3_data")
+}
 
 # Tables for the report: landings in tonnes by year, and the survey indices
 landings <- names(g3_data)[grepl("^landings_", names(g3_data))]
@@ -39,7 +50,8 @@ si <- names(g3_data)[grepl("^si_", names(g3_data))]
 survey_index <- do.call(rbind, lapply(si, function(n) {
   x <- g3_data[[n]]
   data.frame(index = n, year = x$year, step = x$step,
-             length = gsub("^\\[|\\)$", "", sub(",", "-", x$length)),
+             length = if (is.null(x$length)) "all" else
+               gsub("^\\[|\\)$", "", sub(",", "-", x$length)),
              value = x[[intersect(c("number", "weight"),
                                                       names(x))[1]]])
 }))

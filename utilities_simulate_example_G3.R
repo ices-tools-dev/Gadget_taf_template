@@ -104,10 +104,10 @@ sample_ldist <- function(cn, n, steps) {
   }))
 }
 ldist_comm <- sample_ldist(c_comm, 1500, 1:2)
-ldist_surv <- sample_ldist(c_surv, 1000, s$survey_step)
+ldist_surv <- sample_ldist(c_surv, 1000, s$surveys[["surv"]])
 
 # Age-length key from the survey: 400 aged fish a year
-aldist_surv <- do.call(rbind, lapply(which(st == s$survey_step), function(t) {
+aldist_surv <- do.call(rbind, lapply(which(st == s$surveys[["surv"]]), function(t) {
   p <- c_surv[, 1, , t]
   x <- matrix(stats::rmultinom(1, 400, p / sum(p)), nrow(p))
   data.frame(year = yr[t], step = st[t],
@@ -122,7 +122,7 @@ aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
 si_groups <- list(c(10, 30), c(30, 50), c(50, Inf))
 for (g in si_groups) {
   in_group <- lower >= g[1] & lower < g[2]
-  t <- which(st == s$survey_step)
+  t <- which(st == s$surveys[["surv"]])
   n <- apply(num[in_group, 1, , t + 1, drop = FALSE], 4, sum)
   si <- data.frame(year = yr[t], step = st[t],
                    length = sprintf("[%g,%g)", g[1], g[2]),

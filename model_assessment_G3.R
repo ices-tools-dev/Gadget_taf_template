@@ -22,7 +22,7 @@ cores <- if (.Platform$OS.type == "windows") 1 else
 # ====================================================================
 
 data <- readRDS("data/g3_data.rds")
-end_year <- max(data$landings_comm$year)
+end_year <- g3_end_year(data)
 
 # Optional starting values (switch, value), e.g. last year's estimates as
 # written to output/assessment/partab.csv. Without them the starting values

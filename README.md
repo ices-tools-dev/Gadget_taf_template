@@ -92,9 +92,11 @@ Each step runs its own scripts, which read data and write the next folder.
 A Gadget3 model is R code, not a configuration file, so the model definition
 is a script that the model, output and report steps source:
 
-- `g3_settings`: years, steps, ages, length groups, Fbar ages, projection
-  years, optimiser settings, and the grouping of likelihood components in the
-  iterative reweighting.
+- `g3_settings`: years, steps, ages, length groups, the survey fleets and
+  their steps, Fbar ages, projection years, the survey indices with an
+  estimated slope (`si_free_slope`), the stocks counted in SSB
+  (`ssb_stocks`), optimiser settings, and the grouping of likelihood
+  components in the iterative reweighting.
 - `g3_model_actions()`: stock, fleets and likelihood components. The example
   is a single stock with half-year steps, a commercial fleet with landings
   data, and a survey fitted to length distributions, an age-length key and
@@ -103,14 +105,20 @@ is a script that the model, output and report steps source:
   estimated.
 - `g3_model_atage()`, `g3_model_summary()`: numbers, weights, maturity, catch
   and F at age, and the yearly recruitment, SSB, total biomass, catch and
-  Fbar, from the model's detailed report. The model is length based, so F at
-  age is `-log(1 - C/N)` from catch and numbers at age, and SSB uses the
-  maturity ogive by length in `boot/data/maturity.csv`.
+  Fbar, from the model's detailed report, summed over the stocks. The model
+  is length based, so F at age is `-log(1 - C/N)` from catch and numbers at
+  age. SSB uses the maturity ogive by length in `boot/data/maturity.csv`,
+  or, with `ssb_stocks` set, the biomass of those stocks (e.g. the mature
+  stock).
 
-The commercial fleet uses `g3a_predate_catchability_project()`: landings in
-data years, and a harvest rate by year (`comm.hr.<year>`) in projection years.
-Recruitment in projection years is a parameter by year
-(`fish.rec.proj.<year>`). The forecast sets both.
+The fleets come from the data: each `landings_<fleet>.csv` is a commercial
+fleet, each entry of `g3_settings$surveys` a survey fleet, and each
+`ldist_<fleet>` or `aldist_<fleet>` is fitted to the catch of its fleet.
+Commercial fleets use `g3a_predate_catchability_project()`: landings in data
+years, and in projection years a harvest rate by year (`hr.<year>`) times the
+fleet's share (`<fleet>.hr_share`, its share of the landings in the last
+`g3_settings$hr_share_years` data years). Recruitment in projection years is
+a parameter by year (`<species>.rec.proj.<year>`). The forecast sets both.
 
 ### data.R
 
@@ -133,7 +141,8 @@ Each CSV in `boot/data/g3_data` is one data set, named after the file:
 | `landings_<fleet>.csv` | year, step, weight (kg) | landings of the fleet |
 | `ldist_<fleet>.csv` | year, step, length, number | length distribution |
 | `aldist_<fleet>.csv` | year, step, age, length, number | age-length key |
-| `si_<name>.csv` | year, step, length, number | survey index, one length group |
+| `sdist_<fleet>.csv` | year, step, stock, [age,] length, number | distribution by stock, e.g. maturity in a model with immature and mature stocks |
+| `si_<name>.csv` | year, step, [length], number or weight | survey index, one length group or the whole stock |
 
 Length groups are written as intervals, `[10,14)` or `[50,Inf)`, and age groups
 as single ages or `[2,4]`. Gadget3 reads these directly, so the CSVs need no
@@ -230,9 +239,22 @@ writes the stock summary, retrospective and input plots and rounded tables.
 1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
    above. Then delete `utilities_simulate_example_G3.R`,
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
-2. Edit `utilities_model_G3.R`: settings, stocks (e.g. immature and mature),
-   fleets, likelihood components, starting values and bounds, and the
-   reweighting groups.
+2. Edit `utilities_model_G3.R`: settings (species, years, ages, length
+   groups, surveys and their steps, Fbar ages), stocks (e.g. immature and
+   mature), likelihood components, starting values and bounds, and the
+   reweighting groups. Commercial fleets follow from the `landings_<fleet>`
+   files. Before fitting, run the model once at the starting values
+   (`model$r_model(model$tmb_param)`): if the understocking component is
+   large, the initial stock and recruitment are too small for the landings;
+   raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
+   the stock's known size, lower them.
+   For immature and mature stocks, give each its own `g3_stock()` with the
+   species as the first name part (`c(species = "fish", "imm")`), mature the
+   immature stock into the mature one (`g3a_growmature(maturity_f =,
+   output_stocks =)`, `g3a_age(output_stocks =)`), and share the growth,
+   recruitment and weight parameters with `by_stock = "species"`. Parameters
+   by age shared by stocks of different ages fail (the table is made for the
+   first stock's ages): keep those by stock, or not by age.
 3. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
    `stock_info.csv`.
 4. In `model_forecast_G3.R`, check `rec.years` and the intermediate-year

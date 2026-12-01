@@ -9,8 +9,9 @@
 #   model/forecast/forecast_F_range.rds
 
 # The fitted model is projected over the intermediate year, the advice year
-# and the year after. The commercial fleet takes a harvest rate in each
-# projection year (comm.hr.<year> in utilities_model_G3.R). For each catch
+# and the year after. The commercial fleets take a harvest rate in each
+# projection year (hr.<year> in utilities_model_G3.R, split among the fleets
+# by their recent landings). For each catch
 # scenario the harvest rate in the advice year is solved (uniroot) so that
 # Fbar, or SSB at the start of the following year, meets the target, with
 # recruitment at the geometric mean of rec.years. The scenario is then rerun
@@ -32,7 +33,7 @@ mkdir("model/forecast")
 
 data <- readRDS("data/g3_data.rds")
 params <- readRDS("model/assessment/params.rds")
-end_year <- max(data$landings_comm$year)
+end_year <- g3_end_year(data)
 
 # update according to assessment/forecast specifics
 base.yr <- end_year
@@ -82,7 +83,7 @@ rec_gm <- exp(mean(log(rec_hist)))
 # projection year), return the yearly summary
 project <- function(hr, rec = rep(rec_gm, length(proj_years))) {
   pp <- p
-  pp$value[paste0("comm.hr.", proj_years)] <- as.list(hr)
+  pp$value[paste0("hr.", proj_years)] <- as.list(hr)
   pp$value[paste0(species, ".rec.proj.", proj_years)] <- as.list(rec)
   r <- attributes(model$r_model(pp))
   g3_model_summary(r, mat$mat_l50, mat$mat_alpha)
@@ -147,6 +148,9 @@ ssb_targets <- c(
   "SSBintplus2=MSYBtrigger" = MSYBtrigger
 )
 
+# Targets without a value (e.g. no Fmsy_lower for the stock) are dropped
+f_targets <- f_targets[!is.na(f_targets)]
+ssb_targets <- ssb_targets[!is.na(ssb_targets)]
 hr_scenarios <- c(
   lapply(f_targets, function(f) {
     if (f == 0) {

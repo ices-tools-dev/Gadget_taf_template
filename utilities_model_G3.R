@@ -5,6 +5,12 @@
 # half-year steps, one commercial fleet (landings data) and one survey fleet,
 # fitted to length distributions, age-length keys and length-group survey
 # indices.
+#
+# Fleets come from the data names: each landings_<fleet> is a commercial
+# fleet, each survey in g3_settings$surveys a survey fleet, and each
+# ldist_<fleet>, aldist_<fleet> or sdist_<fleet> (by stock) is fitted to the
+# catch of that fleet. Fleet selection is by species (<species>.<fleet>.alpha,
+# .l50), so it is shared by the stocks of a species.
 
 library(gadget3)
 
@@ -16,11 +22,23 @@ g3_settings <- list(
   max_age = 12,
   lengths = seq(10, 100, 4),     # lower ends of the length groups (cm)
   mlgg = 5,                      # maximum length-group growth in a step
-  survey_step = 1,
+  # Survey fleets and the step each is in (a survey takes a nominal 1 kg)
+  surveys = c(surv = 1),
   fbar_ages = 4:8,
   # Years with no catch at age (the stock is projected after the last data
   # year): the intermediate year, the advice year and the year after
   project_years = 3,
+  # The harvest rate of a projection year is split among the commercial
+  # fleets by their share of the landings in the last hr_share_years data
+  # years
+  hr_share_years = 1,
+  # Survey indices whose slope on the model abundance (log scale) is
+  # estimated; the others are proportional (slope 1)
+  si_free_slope = character(),
+  # Stocks counted as mature in SSB (e.g. "fish_mat" in a model with immature
+  # and mature stocks); NULL for SSB from the maturity ogive by length in
+  # boot/data/maturity.csv
+  ssb_stocks = NULL,
   # Fitting
   reltol = 1e-10,
   maxit = 2000,
@@ -38,9 +56,20 @@ g3_settings <- list(
 )
 
 g3_stock_def_fish <- function(s = g3_settings) {
-  g3_stock(s$species, s$lengths) |>
+  g3_stock(c(species = s$species), s$lengths) |>
     g3s_livesonareas(c(area = 1L)) |>
     g3s_age(s$min_age, s$max_age)
+}
+
+# Commercial fleets: the landings_<fleet> data sets
+g3_comm_fleets <- function(d) {
+  sub("^landings_", "", names(d)[grepl("^landings_", names(d))])
+}
+
+# Last data year: the last year with landings
+g3_end_year <- function(d) {
+  max(unlist(lapply(d[paste0("landings_", g3_comm_fleets(d))],
+                    function(x) x$year)))
 }
 
 # Model actions
@@ -51,8 +80,12 @@ g3_stock_def_fish <- function(s = g3_settings) {
 g3_model_actions <- function(d, end_year, s = g3_settings) {
   stock <- g3_stock_def_fish(s)
   stocks <- list(stock)
-  comm <- g3_fleet("comm") |> g3s_livesonareas(c(area = 1L))
-  surv <- g3_fleet("surv") |> g3s_livesonareas(c(area = 1L))
+  comm <- g3_comm_fleets(d)
+  if (length(comm) == 0) stop("no landings_<fleet> data")
+  fleets <- lapply(c(comm, names(s$surveys)), function(f) {
+    g3_fleet(f) |> g3s_livesonareas(c(area = 1L))
+  })
+  names(fleets) <- c(comm, names(s$surveys))
   proj_years <- seq(end_year + 1, length.out = s$project_years)
   # A parameter for each projection year (g3_param_table is only available
   # inside model formulas)
@@ -89,55 +122,71 @@ g3_model_actions <- function(d, end_year, s = g3_settings) {
     g3_timeareadata(name, x[intersect(c("year", "step", "area", "weight"),
                                       names(x))], "weight")
   }
-  # Survey "landings": a nominal 1 kg, so the survey removes nothing
-  surv_landings <- data.frame(
-    year = s$start_year:end_year, step = s$survey_step, weight = 1
+  suit <- g3_suitability_exponentiall50(
+    g3_parameterized("alpha", by_stock = "species", by_predator = TRUE),
+    g3_parameterized("l50", by_stock = "species", by_predator = TRUE)
   )
-  # Commercial fleet: landings in data years; in projection years a harvest
-  # rate by year (a proportion of the suitable biomass a year, spread over the
-  # steps by their length), set by the forecast
-  hr <- stats::as.formula(call("~", proj_table("comm.hr", 0)))
-  attr(hr, "catchability_unit") <- "harvest-rate-year"
-  fleet_actions <- list(
+  # Commercial fleets: landings in data years; in projection years the
+  # harvest rate of the year (hr.<year>, a proportion of the suitable biomass
+  # a year, spread over the steps by their length) times the fleet's share
+  # (<fleet>.hr_share), set by the forecast
+  comm_fleet <- function(f) {
+    hr <- stats::as.formula(call("~", call(
+      "*", proj_table("hr", 0),
+      g3_parameterized(paste0(f, ".hr_share"), value = 1, optimise = FALSE)
+    )))
+    attr(hr, "catchability_unit") <- "harvest-rate-year"
     g3a_predate(
-      comm, stocks,
-      suitabilities = g3_suitability_exponentiall50(),
+      fleets[[f]], stocks,
+      suitabilities = suit,
       catchability_f = g3a_predate_catchability_project(
         quota_f = hr,
-        landings_f = landings("landings_comm", d$landings_comm),
+        landings_f = landings(paste0("landings_", f),
+                              d[[paste0("landings_", f)]]),
         interim_f = NULL,
         unit = "biomass"
       )
-    ),
+    )
+  }
+  # Surveys: a nominal 1 kg in their step, so they remove nothing
+  surv_fleet <- function(f) {
+    surv_landings <- data.frame(
+      year = s$start_year:end_year, step = s$surveys[[f]], weight = 1
+    )
     g3a_predate(
-      surv, stocks,
-      suitabilities = g3_suitability_exponentiall50(),
+      fleets[[f]], stocks,
+      suitabilities = suit,
       catchability_f = g3a_predate_catchability_totalfleet(
-        landings("landings_surv", surv_landings)
+        landings(paste0("landings_", f), surv_landings)
       ),
       run_f = quote(!cur_year_projection)
     )
-  )
+  }
+  fleet_actions <- c(lapply(comm, comm_fleet),
+                     lapply(names(s$surveys), surv_fleet))
 
-  cdist <- function(name, fleet) {
+  # Catch distributions: ldist_<fleet>, aldist_<fleet>, and sdist_<fleet>
+  # (with a stock column, e.g. maturity data)
+  cdist <- function(name) {
+    fleet <- sub("^(a?l|s)dist_", "", name)
+    if (!fleet %in% names(fleets)) stop(name, ": no fleet ", fleet)
     g3l_catchdistribution(
-      name, d[[name]], fleets = list(fleet), stocks = stocks,
+      name, d[[name]], fleets = fleets[fleet], stocks = stocks,
       function_f = g3l_distribution_sumofsquares(),
       report = TRUE, nll_breakdown = TRUE
     )
   }
   si <- names(d)[grepl("^si_", names(d))]
+  dists <- names(d)[grepl("^(a?l|s)dist_", names(d))]
   likelihood_actions <- c(
-    list(
-      g3l_understocking(stocks, nll_breakdown = TRUE, weight = 1e6),
-      cdist("ldist_comm", comm),
-      cdist("ldist_surv", surv),
-      cdist("aldist_surv", surv)
-    ),
+    list(g3l_understocking(stocks, nll_breakdown = TRUE, weight = 1e6)),
+    lapply(dists, cdist),
     lapply(si, function(name) {
       g3l_abundancedistribution(
         name, d[[name]], stocks = stocks,
-        function_f = g3l_distribution_surveyindices_log(alpha = NULL, beta = 1),
+        function_f = g3l_distribution_surveyindices_log(
+          alpha = NULL, beta = if (name %in% s$si_free_slope) NULL else 1
+        ),
         report = TRUE, nll_breakdown = TRUE
       )
     })
@@ -173,7 +222,7 @@ g3_model_params <- function(template, s = g3_settings) {
     g3_init_val("*.*.l50", stats::median(midlen), lower = min(midlen),
                 upper = max(midlen)) |>
     g3_init_val("*_weight", 1, optimise = FALSE) |>
-    g3_init_val("comm.hr.#", 0, optimise = FALSE)
+    g3_init_val("hr.#", 0, optimise = FALSE)
 }
 
 # Parameter table with the values of params (switch, value) where the
@@ -195,6 +244,14 @@ g3_model_build <- function(d, end_year, params = NULL, s = g3_settings) {
   tmb_model <- g3_to_tmb(actions)
   tmb_param <- g3_model_params(attr(tmb_model, "parameter_template"), s)
   if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
+  # Shares of the commercial fleets in the projected harvest rate
+  comm <- g3_comm_fleets(d)
+  share_years <- end_year - seq_len(s$hr_share_years) + 1
+  w <- vapply(comm, function(f) {
+    x <- d[[paste0("landings_", f)]]
+    sum(x$weight[x$year %in% share_years])
+  }, numeric(1))
+  tmb_param$value[paste0(comm, ".hr_share")] <- as.list(w / sum(w))
   tmb_model <- g3_to_tmb(c(actions, list(g3l_bounds_penalty(tmb_param))))
   list(
     actions = actions,
@@ -205,44 +262,80 @@ g3_model_build <- function(d, end_year, params = NULL, s = g3_settings) {
 }
 
 # Quantities at age by year from a model report (the attributes of an R model
-# run with report_detail = 1):
+# run with report_detail = 1), summed over the stocks of the model:
 #   n    numbers at the start of the year
 #   sw   mean weight (kg) at the start of the year
-#   mat  proportion mature at the start of the year, from the length ogive
-#   c    numbers caught by the commercial fleet in the year
+#   mat  proportion mature at the start of the year: from the length ogive,
+#        or, with g3_settings$ssb_stocks, the share in those stocks
+#   c    numbers caught by the commercial fleets in the year
 #   cw   mean weight (kg) in the catch
 #   f    F, -log(1 - c / n)
 #   rec  numbers recruited in the year
 # Matrices with years in rows and ages in columns
 #
 # mat_l50, mat_alpha: maturity ogive by length, 1 / (1 + exp(-alpha (l - l50)))
-g3_model_atage <- function(r, mat_l50, mat_alpha) {
-  num <- r$dstart_fish__num            # length, area, age, time
-  wgt <- r$dstart_fish__wgt
-  cons <- r$detail_fish_comm__cons     # biomass caught
-  dn <- dimnames(num)
-  year <- as.integer(sub("-.*", "", dn$time))
-  step <- as.integer(sub(".*-", "", dn$time))
+g3_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings) {
+  stocks <- sub("^dstart_(.*)__num$", "\\1",
+                grep("^dstart_.*__num$", names(r), value = TRUE))
+  time <- dimnames(r[[paste0("dstart_", stocks[1], "__num")]])$time
+  year <- as.integer(sub("-.*", "", time))
+  step <- as.integer(sub(".*-", "", time))
   years <- unique(year)
   first <- match(years, year)
-  lower <- as.numeric(sub(":.*", "", dn$length))
-  mid <- lower + c(diff(lower), diff(lower)[length(lower) - 1]) / 2
-  ogive <- 1 / (1 + exp(-mat_alpha * (mid - mat_l50)))
 
-  by_age_time <- function(x) apply(x, c("time", "age"), sum)
-  n_t <- by_age_time(num)
-  b_t <- by_age_time(num * wgt)
-  m_t <- by_age_time(sweep(num, 1, ogive, "*"))
-  cb_t <- by_age_time(cons)
-  cn_t <- by_age_time(cons / ifelse(wgt > 0, wgt, 1))
+  # By time and age for each stock, then summed over the stocks by age
+  per_stock <- lapply(stocks, function(st) {
+    num <- r[[paste0("dstart_", st, "__num")]]  # length, area, age, time
+    wgt <- r[[paste0("dstart_", st, "__wgt")]]
+    lower <- as.numeric(sub(":.*", "", dimnames(num)$length))
+    mid <- lower + c(diff(lower), diff(lower)[length(lower) - 1]) / 2
+    ogive <- if (is.null(s$ssb_stocks)) {
+      1 / (1 + exp(-mat_alpha * (mid - mat_l50)))
+    } else {
+      rep(as.numeric(st %in% s$ssb_stocks), length(mid))
+    }
+    # Biomass caught by the commercial fleets (every fleet but the surveys)
+    cons_names <- grep(paste0("^detail_", st, "_.*__cons$"), names(r),
+                       value = TRUE)
+    fleet <- sub(paste0("^detail_", st, "_(.*)__cons$"), "\\1", cons_names)
+    cons <- Reduce(`+`, r[cons_names[!fleet %in% names(s$surveys)]])
+    by_age_time <- function(x) apply(x, c("time", "age"), sum)
+    list(
+      n = by_age_time(num),
+      b = by_age_time(num * wgt),
+      m = by_age_time(sweep(num, 1, ogive, "*")),
+      cb = by_age_time(cons),
+      cn = by_age_time(cons / ifelse(wgt > 0, wgt, 1))
+    )
+  })
+  ages <- sort(unique(unlist(lapply(per_stock, function(x) {
+    as.integer(sub("^age", "", colnames(x$n)))
+  }))))
+  total <- function(what) {
+    out <- matrix(0, length(time), length(ages),
+                  dimnames = list(time, ages))
+    for (x in per_stock) {
+      y <- x[[what]]
+      out[, sub("^age", "", colnames(y))] <-
+        out[, sub("^age", "", colnames(y))] + y
+    }
+    out
+  }
+  n_t <- total("n")
+  b_t <- total("b")
+  m_t <- total("m")
+  cb_t <- total("cb")
+  cn_t <- total("cn")
   per_year <- function(x) rowsum(x, year, reorder = FALSE)
-  ages <- sub("^age", "", colnames(n_t))
   fix <- function(x) {
     rownames(x) <- years
     colnames(x) <- ages
     x
   }
-  rec <- tapply(apply(r$detail_fish__renewalnum, "time", sum), year, sum)
+  renewal <- grep("^detail_.*__renewalnum$", names(r), value = TRUE)
+  rec <- tapply(Reduce(`+`, lapply(r[renewal], function(x) {
+    apply(x, "time", sum)
+  })), year, sum)
   # The recruitment age enters during the first step: its numbers are the
   # recruits, and its weight and maturity those at the start of the second
   # step
@@ -271,7 +364,7 @@ g3_model_atage <- function(r, mat_l50, mat_alpha) {
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
 # Fbar over g3_settings$fbar_ages
 g3_model_summary <- function(r, mat_l50, mat_alpha, s = g3_settings) {
-  a <- g3_model_atage(r, mat_l50, mat_alpha)
+  a <- g3_model_atage(r, mat_l50, mat_alpha, s)
   data.frame(
     row.names = NULL,
     year = as.integer(rownames(a$n)),

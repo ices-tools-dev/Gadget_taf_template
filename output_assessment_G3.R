@@ -17,7 +17,7 @@ params <- readRDS("model/assessment/params.rds")
 fit <- readRDS("model/assessment/fit.rds")
 retro_fit <- readRDS("model/assessment/retro_fit.rds")
 mat <- read.taf(taf.data.path("maturity.csv"))
-end_year <- max(data$landings_comm$year)
+end_year <- g3_end_year(data)
 
 # Rerun the fitted model for its detailed report
 model <- g3_model_build(data, end_year)
