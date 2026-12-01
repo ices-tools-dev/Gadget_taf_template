@@ -29,7 +29,7 @@ end_year <- g3_end_year(data)
 
 # Optional starting values (switch, value), e.g. last year's estimates as
 # written to output/assessment/partab.csv. Without them the starting values
-# come from g3_model_params() in utilities_model_G3.R
+# come from init_params() in the model definitions
 params_path <- taf.data.path("g3_config", "params.csv")
 start <- if (file.exists(params_path)) read.taf(params_path) else NULL
 

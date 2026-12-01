@@ -115,8 +115,6 @@ that calls it.
   definitions in `data/model.R`. The example is a single stock with half-year
   steps, a commercial fleet with landings data, and a survey fitted to length
   distributions, an age-length key and three length-group indices.
-- `g3_model_params()`: starting values, bounds and which parameters are
-  estimated.
 - `util_model_atage()`, `util_model_summary()`: numbers, weights, maturity,
   catch and F at age, and the yearly recruitment, SSB, total biomass, catch
   and Fbar, from the model's detailed report, summed over the stocks. The
@@ -260,14 +258,14 @@ writes the stock summary, retrospective and input plots and rounded tables.
 1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
    above. Then delete `utilities_simulate_example_G3.R`,
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
-2. Edit the model definitions in `boot/initial/data/model.R`.
+2. Edit the model definitions in `boot/initial/data/model.R`. Before
+   fitting, run the model once at the starting values
+   (`model$r_model(model$tmb_param)`): if the understocking component is
+   large, the initial stock and recruitment are too small for the landings;
+   raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
+   the stock's known size, lower them.
 3. Edit `utilities_model_G3.R`: settings (the survey fleets' steps, Fbar
-   ages), stock actions, likelihood components, and starting values
-   and bounds. Before fitting, run the model once
-   at the starting values (`model$r_model(model$tmb_param)`): if the
-   understocking component is large, the initial stock and recruitment are
-   too small for the landings; raise `init.scalar`, lower `init.F` or raise
-   `rec`; if SSB is far above the stock's known size, lower them.
+   ages), stock actions and likelihood components.
    For immature and mature stocks, give each its own `g3_stock()` in
    `model.R`, with the species as the first name part and a maturity name
    part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);

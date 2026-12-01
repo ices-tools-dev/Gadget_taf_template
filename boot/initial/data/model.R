@@ -45,3 +45,33 @@ comm <- g3_fleet("comm") |> g3s_livesonareas(area)  # commercial
 surv <- g3_fleet("surv") |> g3s_livesonareas(area)  # survey
 
 fleets <- list(comm = comm, surv = surv)
+
+# Parameters ##############################################################
+
+# Starting values, bounds and which parameters are estimated, from the
+# model's parameter template
+init_params <- function(template, stocks) {
+  midlen <- unlist(lapply(stocks, g3_stock_def, "midlen"))
+  template |>
+    g3_init_val("*.rec.scalar", 1e3, optimise = FALSE) |>
+    g3_init_val("*.rec.#", 5, lower = 0.01, upper = 50) |>
+    g3_init_val("*.rec.proj.#", 1, optimise = FALSE) |>
+    g3_init_val("*.init.scalar", 5e3, lower = 10, upper = 1e5) |>
+    g3_init_val("*.init.#", 1, optimise = FALSE) |>
+    g3_init_val("init.F", 0.3, lower = 0.01, upper = 1.5) |>
+    g3_init_val("recage", g3_min_age(stocks), optimise = FALSE) |>
+    g3_init_val("*.M.#", 0.2, optimise = FALSE) |>
+    g3_init_val("*.Linf", max(midlen), lower = 0.6 * max(midlen),
+                upper = 1.5 * max(midlen)) |>
+    g3_init_val("*.K", 0.15, lower = 0.04, upper = 0.6) |>
+    g3_init_val("*.t0", -0.5, lower = -2, upper = 0.5) |>
+    g3_init_val("*.lencv", 0.1, optimise = FALSE) |>
+    g3_init_val("*.bbin", 10, lower = 1, upper = 1000) |>
+    g3_init_val("*.walpha", 1e-5, optimise = FALSE) |>
+    g3_init_val("*.wbeta", 3, optimise = FALSE) |>
+    g3_init_val("*.*.alpha", 0.2, lower = 0.01, upper = 2) |>
+    g3_init_val("*.*.l50", stats::median(midlen), lower = min(midlen),
+                upper = max(midlen)) |>
+    g3_init_val("*_weight", 1, optimise = FALSE) |>
+    g3_init_val("hr.#", 0, optimise = FALSE)
+}

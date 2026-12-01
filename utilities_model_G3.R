@@ -72,9 +72,9 @@ util_comm_fleets <- function(fleets, s = g3_settings) {
 
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
-g3_model_def <- function(env) {
+util_model_def <- function(env) {
   vars <- c("start_year", "step_lengths", "project_years", "mlgg", "stocks",
-            "fleets")
+            "fleets", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
     stop(paste(missing, collapse = ", "), " not found: ",
@@ -109,7 +109,7 @@ g3_end_year <- function(d) {
 # env: where data/model.R was sourced; by default the caller
 util_model_actions <- function(d, end_year, s = g3_settings,
                                env = parent.frame()) {
-  m <- g3_model_def(env)
+  m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
   species <- g3_species(stocks)
@@ -236,35 +236,6 @@ util_model_actions <- function(d, end_year, s = g3_settings,
   )
 }
 
-# Starting values, bounds and which parameters are estimated
-#
-# stocks: list of stocks, from data/model.R
-g3_model_params <- function(template, stocks, s = g3_settings) {
-  midlen <- unlist(lapply(stocks, g3_stock_def, "midlen"))
-  template |>
-    g3_init_val("*.rec.scalar", 1e3, optimise = FALSE) |>
-    g3_init_val("*.rec.#", 5, lower = 0.01, upper = 50) |>
-    g3_init_val("*.rec.proj.#", 1, optimise = FALSE) |>
-    g3_init_val("*.init.scalar", 5e3, lower = 10, upper = 1e5) |>
-    g3_init_val("*.init.#", 1, optimise = FALSE) |>
-    g3_init_val("init.F", 0.3, lower = 0.01, upper = 1.5) |>
-    g3_init_val("recage", g3_min_age(stocks), optimise = FALSE) |>
-    g3_init_val("*.M.#", 0.2, optimise = FALSE) |>
-    g3_init_val("*.Linf", max(midlen), lower = 0.6 * max(midlen),
-                upper = 1.5 * max(midlen)) |>
-    g3_init_val("*.K", 0.15, lower = 0.04, upper = 0.6) |>
-    g3_init_val("*.t0", -0.5, lower = -2, upper = 0.5) |>
-    g3_init_val("*.lencv", 0.1, optimise = FALSE) |>
-    g3_init_val("*.bbin", 10, lower = 1, upper = 1000) |>
-    g3_init_val("*.walpha", 1e-5, optimise = FALSE) |>
-    g3_init_val("*.wbeta", 3, optimise = FALSE) |>
-    g3_init_val("*.*.alpha", 0.2, lower = 0.01, upper = 2) |>
-    g3_init_val("*.*.l50", stats::median(midlen), lower = min(midlen),
-                upper = max(midlen)) |>
-    g3_init_val("*_weight", 1, optimise = FALSE) |>
-    g3_init_val("hr.#", 0, optimise = FALSE)
-}
-
 # Parameter table with the values of params (switch, value) where the
 # switches match
 g3_params_update <- function(template, params) {
@@ -283,12 +254,11 @@ g3_params_update <- function(template, params) {
 # starting values, e.g. last year's estimates
 util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
                              env = parent.frame()) {
-  m <- g3_model_def(env)
+  m <- util_model_def(env)
   actions <- util_model_actions(d, end_year, s, env)
   actions <- c(actions, list(g3a_report_detail(actions)))
   tmb_model <- g3_to_tmb(actions)
-  tmb_param <- g3_model_params(attr(tmb_model, "parameter_template"),
-                               m$stocks, s)
+  tmb_param <- m$init_params(attr(tmb_model, "parameter_template"), m$stocks)
   if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
   # Shares of the commercial fleets in the projected harvest rate
   comm <- util_comm_fleets(m$fleets, s)
@@ -324,7 +294,7 @@ util_model_build <- function(d, end_year, params = NULL, s = g3_settings,
 # env: where data/model.R was sourced; by default the caller
 util_model_atage <- function(r, mat_l50, mat_alpha, s = g3_settings,
                              env = parent.frame()) {
-  mature <- util_mature_stocks(g3_model_def(env)$stocks)
+  mature <- util_mature_stocks(util_model_def(env)$stocks)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))
   time <- dimnames(r[[paste0("dstart_", stocks[1], "__num")]])$time
