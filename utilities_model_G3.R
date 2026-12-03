@@ -99,13 +99,15 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
   proj_years <- seq(end_year + 1, length.out = m$project_years)
 
   # Recruitment by year; in projection years a fixed value per year, set by
-  # the forecast (mean or resampled historical recruitment)
+  # the forecast (mean or resampled historical recruitment).
+  # NB: TMB's at_def() will evaluate rec even in historical periods, so we need an ifmissing
+  # - https://github.com/gadget-framework/gadget3/issues/281
   rec <- g3_parameterized(
     "rec", by_stock = TRUE, by_year = TRUE,
     scale = g3_parameterized("rec.scalar", by_stock = TRUE),
     ifmissing = g3_parameterized("rec.proj", by_stock = "species",
                                  by_year = proj_years, value = 1,
-                                 optimise = FALSE)
+                                 optimise = FALSE, ifmissing = NaN)
   )
 
   # The same actions for each stock. For immature and mature stocks, recruit
