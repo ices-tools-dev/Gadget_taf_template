@@ -70,14 +70,14 @@ fleets <- list(comm = comm, surv = surv)
 # - survey_step: the step a survey fleet is in (it takes a nominal 1 kg then)
 # - suitability: the fleet's selection, a gadget3 suitability formula
 #   By default:
-#     g3_suitability_exponentiall50()
+#     g3_suitability_exponentiall50(by_stock = stocks)
 #
 #   To share another fleet's parameters, give that fleet as by_predator:
-#     g3_suitability_exponentiall50(by_stock = "species",
+#     g3_suitability_exponentiall50(by_stock = stocks,
 #                                   by_predator = list(fleets$comm))
 #   To use a dome suitability:
 #     g3_suitability_andersenfleet(
-#       by_stock = "species",
+#       by_stock = stocks,
 #       p5 = max(unlist(lapply(stocks, g3_stock_def, "maxmidlen"))))
 fleet_settings <- list(
   comm = list(),

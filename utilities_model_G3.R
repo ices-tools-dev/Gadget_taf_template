@@ -69,12 +69,18 @@ g3_end_year <- function(d) {
   max(unlist(lapply(landings, function(x) x$year)))
 }
 
-# Model actions
+# Model actions. The stocks are of one species
 #
 # d: list of data frames from data/g3_data.rds
 # end_year: last data year
 # env: where data/model.R was sourced; by default the caller
-util_model_actions <- function(d, end_year, env = parent.frame()) {
+# M: natural mortality, used by the stocks and their initial numbers. By
+#   default by age, shared by the stocks (a parameter table by age given the
+#   stocks as by_stock covers all their ages, where by_stock = "species" would
+#   only cover the first stock's)
+util_model_actions <- function(d, end_year, env = parent.frame(),
+                               M = g3_parameterized("M", by_stock = stocks,
+                                                    by_age = TRUE)) {
   m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
@@ -93,17 +99,16 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
   # NB: TMB's at_def() will evaluate rec even in historical periods, so we need an ifmissing
   # - https://github.com/gadget-framework/gadget3/issues/281
   rec <- g3_parameterized(
-    "rec", by_stock = "species", by_year = TRUE,
-    scale = g3_parameterized("rec.scalar", by_stock = "species"),
-    ifmissing = g3_parameterized("rec.proj", by_stock = "species",
+    "rec", by_stock = stocks, by_year = TRUE,
+    scale = g3_parameterized("rec.scalar", by_stock = stocks),
+    ifmissing = g3_parameterized("rec.proj", by_stock = stocks,
                                  by_year = proj_years, value = 1,
                                  optimise = FALSE, ifmissing = NaN)
   )
 
   # The actions of each stock depend on its maturity name part:
   # - none: a stock of the whole species, which recruits;
-  # - "imm": recruits, and matures and ages into the mature stock of its
-  #   species;
+  # - "imm": recruits, and matures and ages into the mature stock;
   # - "mat": takes the fish maturing and ageing out of the immature stock.
 
   stock_actions <- lapply(stocks, function(stock) {
@@ -111,34 +116,35 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
 
     mature_into <- list()
     if (maturity %in% "imm") {
-      # The mature stock of its species (the first name part)
       mature_into <- Filter(function(st) {
-        st$name_parts["maturity"] %in% "mat" &&
-          st$name_parts[[1]] == stock$name_parts[[1]]
+        st$name_parts["maturity"] %in% "mat"
       }, stocks)
       if (length(mature_into) != 1) {
         stop("immature stock ", stock$name, " needs one mature stock ",
-             "(maturity = \"mat\") of its species in data/model.R")
+             "(maturity = \"mat\") in data/model.R")
       }
     }
 
     init_mature_prop <- g3a_mature_constant(
-      beta = g3_parameterized("mat_initial_alpha", by_stock = "species"),
-      a50 = g3_parameterized("mat_initial_a50", by_stock = "species")
+      beta = g3_parameterized("mat_initial_alpha", by_stock = stocks),
+      a50 = g3_parameterized("mat_initial_a50", by_stock = stocks)
     )
 
     c(list(
       g3a_initialconditions_normalcv(
         stock,
         factor_f = g3a_renewal_initabund(
-          scalar = g3_parameterized("init.scalar", by_stock = "species"),
+          scalar = g3_parameterized("init.scalar", by_stock = stocks),
+          init = g3_parameterized("init", value = 1, by_stock = stocks,
+                                  by_age = TRUE),
+          M = M,
           proportion_f = if (maturity %in% "imm") {
             gadget3:::f_substitute(quote(1 - p), list(p = init_mature_prop))
           } else if (maturity %in% "mat") {
             init_mature_prop
           } else g3_formula(1)
         ),
-        by_stock = "species", wgt_by_stock = "species",
+        by_stock = stocks, wgt_by_stock = stocks,
         # A stock that recruits starts above the recruitment age; its first
         # year class comes from recruitment
         run_f = if (!maturity %in% "mat") quote(cur_time == 0L && age > stock__minage)
@@ -147,18 +153,18 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
       # Every stock but a mature one recruits
       if (!maturity %in% "mat") list(
         g3a_renewal_normalcv(stock, factor_f = rec, run_step = 1,
-                             by_stock = "species", wgt_by_stock = "species")
+                             by_stock = stocks, wgt_by_stock = stocks)
       ),
       list(g3a_growmature(
         stock,
         g3a_grow_impl_bbinom(maxlengthgroupgrowth = m$mlgg,
-                             by_stock = "species"),
+                             by_stock = stocks),
         maturity_f = if (length(mature_into) > 0) {
-          g3a_mature_continuous(by_stock = "species")
+          g3a_mature_continuous(by_stock = stocks)
         } else ~0,
         output_stocks = mature_into
       ),
-      g3a_naturalmortality(stock),
+      g3a_naturalmortality(stock, g3a_naturalmortality_exp(M)),
       g3a_age(stock, output_stocks = mature_into)
     ))
   })
@@ -173,8 +179,8 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
     s <- m$fleet_settings[[f]]$suitability
     if (!is.null(s)) return(s)
     g3_suitability_exponentiall50(
-      g3_parameterized("alpha", by_stock = "species", by_predator = TRUE),
-      g3_parameterized("l50", by_stock = "species", by_predator = TRUE)
+      g3_parameterized("alpha", by_stock = stocks, by_predator = TRUE),
+      g3_parameterized("l50", by_stock = stocks, by_predator = TRUE)
     )
   }
   # Commercial fleets: landings in data years; in projection years the
