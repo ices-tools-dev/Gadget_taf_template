@@ -65,14 +65,14 @@ fleets <- list(
   comm = g3_fleet("comm") |> g3s_livesonareas(area)
 )
 
-# Surveys
+# Surveys. A survey takes a nominal 1 kg in the years and steps of its catch
+# distributions (<survey>_ldist etc.), so its catch can be compared with them;
+# a survey with only indices catches nothing
 surveys <- list(
   surv = g3_fleet("surv") |> g3s_livesonareas(area)
 )
 
 # Settings for each fleet and survey:
-# - survey_step (surveys): the step the survey is in (it takes a nominal 1 kg
-#   then)
 # - suitability: the selection, a gadget3 suitability formula
 #   By default:
 #     g3_suitability_exponentiall50(by_stock = stocks)
@@ -88,7 +88,7 @@ fleet_settings <- list(
   comm = list()
 )
 survey_settings <- list(
-  surv = list(survey_step = 1L)
+  surv = list()
 )
 
 # Parameters ##############################################################

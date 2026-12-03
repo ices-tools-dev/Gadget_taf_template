@@ -11,7 +11,7 @@
 # length-group survey indices.
 #
 # Commercial fleets have <fleet>_landings data; surveys take a nominal catch
-# in their survey_step. Data sets are named <source>_<type>
+# where they have catch distributions. Data sets are named <source>_<type>
 # (see data_G3.R); catch distributions are fitted to the catch of their fleet
 # or survey. Selection is by species (by default <species>.<fleet>.alpha,
 # .l50, or the suitability in fleet_settings / survey_settings), so it is
@@ -203,12 +203,16 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
       )
     )
   }
-  # Surveys: a nominal 1 kg in their step, so they remove nothing
+  # Surveys: a nominal 1 kg, so they remove nothing, in the years and steps of
+  # their catch distributions. A survey with none (only indices) has no catch
   surv_fleet <- function(f) {
-    surv_landings <- data.frame(
-      year = m$start_year:end_year, step = m$survey_settings[[f]]$survey_step,
-      weight = 1
-    )
+    dists <- names(d)[g3_data_type(names(d)) %in% "catch" &
+                        g3_data_source(names(d)) == f]
+    if (length(dists) == 0) return(list())
+    surv_landings <- unique(do.call(rbind, lapply(d[dists], function(x) {
+      x[c("year", "step")]
+    })))
+    surv_landings$weight <- 1
     g3a_predate(
       surveys[[f]], stocks,
       suitabilities = suit(m$survey_settings[[f]]),

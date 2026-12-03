@@ -24,6 +24,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 # Operating model: the stock of model.R, fished by its commercial fleet at a
 # known harvest rate, and its survey, which removes (almost) nothing
 stock <- stocks$fish
+survey_step <- 1L  # the step the survey samples in
 actions <- list(
   g3a_time(start_year, end_year, step_lengths = step_lengths),
   g3a_initialconditions_normalcv(
@@ -42,7 +43,7 @@ actions <- list(
   g3a_predate(
     surveys$surv, list(stock), suitabilities = g3_suitability_exponentiall50(),
     catchability_f = g3a_predate_catchability_linearfleet(1e-6),
-    run_f = quote(cur_step == 1L)
+    run_f = bquote(cur_step == .(survey_step))
   )
 )
 om <- g3_to_r(c(actions, list(g3a_report_detail(actions))))
@@ -104,10 +105,10 @@ sample_ldist <- function(cn, n, steps) {
   }))
 }
 ldist_comm <- sample_ldist(c_comm, 1500, 1:2)
-ldist_surv <- sample_ldist(c_surv, 1000, survey_settings$surv$survey_step)
+ldist_surv <- sample_ldist(c_surv, 1000, survey_step)
 
 # Age-length key from the survey: 400 aged fish a year
-aldist_surv <- do.call(rbind, lapply(which(st == survey_settings$surv$survey_step), function(t) {
+aldist_surv <- do.call(rbind, lapply(which(st == survey_step), function(t) {
   p <- c_surv[, 1, , t]
   x <- matrix(stats::rmultinom(1, 400, p / sum(p)), nrow(p))
   data.frame(year = yr[t], step = st[t],
@@ -122,7 +123,7 @@ aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
 si_groups <- list(c(10, 30), c(30, 50), c(50, Inf))
 for (g in si_groups) {
   in_group <- lower >= g[1] & lower < g[2]
-  t <- which(st == survey_settings$surv$survey_step)
+  t <- which(st == survey_step)
   n <- apply(num[in_group, 1, , t + 1, drop = FALSE], 4, sum)
   si <- data.frame(year = yr[t], step = st[t],
                    length = sprintf("[%g,%g)", g[1], g[2]),

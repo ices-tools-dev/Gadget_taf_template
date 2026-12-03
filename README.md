@@ -121,8 +121,8 @@ that calls it.
 
 `model.R` lists the commercial fleets (`fleets`), each of which needs a
 `<fleet>_landings.csv`, and the surveys (`surveys`). A survey takes a nominal
-1 kg in its `survey_step` (in `survey_settings`). Each catch distribution is
-fitted to the catch of its fleet or survey.
+1 kg in the years and steps of its catch distributions, and nothing without
+any. Each catch distribution is fitted to the catch of its fleet or survey.
 Each survey index has a slope on the model abundance (log scale), the
 parameter `<index>.sibeta`: 1, a proportional index, or NaN for a slope fitted
 by regression. `init_params()` in `model.R` sets them.
