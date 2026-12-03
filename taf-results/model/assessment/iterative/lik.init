@@ -1,0 +1,7 @@
+                                 comp   df     value weight
+ adist_surveyindices_log_surv_len10SI   31 8.5035326      1
+ adist_surveyindices_log_surv_len50SI   31 4.5454636      1
+       cdist_sumofsquares_surv_aldist 2200 1.0217766      1
+        cdist_sumofsquares_comm_ldist 1086 0.4448066      1
+        cdist_sumofsquares_surv_ldist  626 2.3374434      1
+ adist_surveyindices_log_surv_len30SI   31 5.8811245      1

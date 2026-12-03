@@ -1,0 +1,4 @@
+upload,file,dataset,record,status
+SAG,fish.27.sim_sag_upload.csv,126,AA,passed
+SAG,fish.27.sim_sag_upload.csv,126,AF,passed
+ASD,fish.27.sim_asd_upload.xml,NA,NA,not checked: no DATSU dataset

@@ -1,0 +1,6 @@
+                                                           .id group comm_ldist
+                                                    comm_ldist  comm          1
+ surv_len10SI.surv_len50SI.surv_aldist.surv_ldist.surv_len30SI  surv   1.000001
+ surv_aldist surv_ldist surv_len10SI surv_len30SI surv_len50SI
+    1.000001  0.9999978    0.9999887    0.9999951     1.000005
+           1          1            1            1            1

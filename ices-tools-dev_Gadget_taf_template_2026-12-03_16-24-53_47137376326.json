@@ -1,0 +1,17 @@
+{
+  "repository": "ices-tools-dev_Gadget_taf_template",
+  "timestamp": "2026-12-03T16:24:53",
+  "profile": "post-run",
+  "taf_version": "4.4.0",
+  "qctaf_version": "1.0.0",
+  "qc_hash": "unknown",
+  "github_sha": "0b84d636cb0d83298d0653fbe2dd308697281758",
+  "github_run_id": "47137376326",
+  "isPrivate": "",
+  "updatedAt": "",
+  "passed_checks": ["dir.exists", "qc.boot.exists", "qc.data.bib.exists", "qc.data.bib.valid", "qc.data.bib.processed", "qc.data.declared", "qc.software.bib.exists", "qc.software.bib.valid", "qc.software.bib.processed", "qc.software.declared", "qc.initial.data", "qc.any.scripts.exist", "qc.all.scripts.exist", "qc.only.relative.paths"],
+  "warning_checks": [],
+  "failed_checks": [],
+  "skipped_checks": [],
+  "passed": true
+}

@@ -1,0 +1,6 @@
+ group     type        id method maxiter reltol optim_complete fn_calls
+  comm g3.optim  for comm   BFGS    2000  1e-10              1     1527
+  surv g3.optim  for surv   BFGS    2000  1e-10              1     1253
+ gd_calls convergence     score wallclock_s return_complete comment
+      262        TRUE  712.5957       8.358               1        
+      194        TRUE 6291.4642       6.736               1        

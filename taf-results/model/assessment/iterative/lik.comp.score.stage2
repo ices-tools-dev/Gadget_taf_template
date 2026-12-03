@@ -1,0 +1,6 @@
+                                                           .id group comm_ldist
+                                                    comm_ldist  comm 0.03270215
+ surv_len10SI.surv_len50SI.surv_aldist.surv_ldist.surv_len30SI  surv 0.03270218
+ surv_aldist surv_ldist surv_len10SI surv_len30SI surv_len50SI
+  0.07278272  0.0287177     1.169641     1.178667      1.49297
+  0.07278261 0.02871777     1.169654     1.178673     1.492962

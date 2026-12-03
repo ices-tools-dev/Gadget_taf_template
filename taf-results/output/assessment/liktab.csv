@@ -1,0 +1,8 @@
+Component,Type,Value,Weight
+adist_surveyindices_log_surv_len10SI,num,1.16965405856323,49.4956310215854
+adist_surveyindices_log_surv_len30SI,num,1.17867311673198,40.5871564723252
+adist_surveyindices_log_surv_len50SI,num,1.4929623191418,21.9236463650282
+cdist_sumofsquares_comm_ldist,num,0.0327021786462835,34320.6498288603
+cdist_sumofsquares_surv_aldist,num,0.0727826118329684,22669.7489324574
+cdist_sumofsquares_surv_ldist,num,0.0287177661669901,13733.6218793134
+understocking,wgt,1.47529339163469e-07,NA

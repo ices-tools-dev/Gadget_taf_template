@@ -1,0 +1,7 @@
+         comp group                                  param_name
+ surv_len10SI  surv adist_surveyindices_log_surv_len10SI_weight
+ surv_len50SI  surv adist_surveyindices_log_surv_len50SI_weight
+  surv_aldist  surv       cdist_sumofsquares_surv_aldist_weight
+   comm_ldist  comm        cdist_sumofsquares_comm_ldist_weight
+   surv_ldist  surv        cdist_sumofsquares_surv_ldist_weight
+ surv_len30SI  surv adist_surveyindices_log_surv_len30SI_weight

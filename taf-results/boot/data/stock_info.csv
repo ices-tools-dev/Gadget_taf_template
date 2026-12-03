@@ -1,0 +1,2 @@
+StockCode,AssessmentYear,ContactPerson,StockCategory,ModelType,ModelName,Purpose,CatchesLandingsUnits,RecruitmentUnits,StockSizeUnits,ConfidenceIntervalDefinition
+fish.27.sim,2026,assessor@example.org,1,A,Gadget3,Advice,t,NE3,t,95%
