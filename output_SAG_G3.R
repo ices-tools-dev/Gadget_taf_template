@@ -41,7 +41,7 @@ info$Fage <- paste(range(fbar_ages), collapse = "-")
 info$Blim <- refpts$Blim
 info$Bpa <- refpts$Bpa
 info$MSYBtrigger <- refpts$MSYBtrigger
-info$Flim <- refpts$Flim
+# NB: No Flim, the DATSU AA record has no field for it
 info$Fpa <- refpts$Fpa
 info$FMSY <- refpts$Fmsy
 
@@ -69,11 +69,42 @@ if (file.exists("model/forecast/forecast.rds")) {
     all = TRUE)
 }
 
+# DATSU (dataset 126, which uploadStock() screens the file against) reads the
+# fields of each record by position, in this order
+aa_fields <- c(
+  "StockCode", "AssessmentYear", "AssessmentComponent", "StockCategory",
+  "BMGT_lower", "BMGT", "BMGT_upper", "BMGTrange_low", "BMGTrange_high",
+  "FMGT_lower", "FMGT", "FMGT_upper", "FMGTrange_low", "FMGTrange_high",
+  "HRMGT", "MSYBtrigger", "FMSY", "MSYBesc", "Fcap", "Blim", "Bpa", "Fpa",
+  "Fage", "Flength", "RecruitmentAge", "RecruitmentLength",
+  "CatchesLandingsUnits", "RecruitmentDescription", "RecruitmentUnits",
+  "FishingPressureDescription", "FishingPressureUnits",
+  "StockSizeDescription", "StockSizeUnits", "NameSystemProducedFile",
+  "ContactPerson", "ConfidenceIntervalDefinition",
+  paste0("CustomLimitValue", 1:5), paste0("CustomLimitName", 1:5),
+  paste0("CustomLimitNotes", 1:5), paste0("CustomSeriesName", 1:20),
+  paste0("CustomSeriesType", 1:20), paste0("CustomSeriesUnits", 1:20),
+  "Purpose", "ModelType", "ModelName", "BMSY")
+# icesSAG's stockFishdata() puts the given columns first, the rest after, so
+# reorder them as stockFishdata() lists them all (the DATSU AF order)
+af_fields <- names(icesSAG:::stockFishdata(1))
+
+# stockInfo() / stockFishdata() check the values
+aa <- do.call(icesSAG:::stockInfo, info)
+unknown <- setdiff(names(info), aa_fields)
+if (length(unknown) > 0) {
+  warning("No field in the DATSU AA record for: ", toString(unknown))
+}
+aa <- lapply(setNames(aa_fields, aa_fields), function(f) {
+  if (!is.null(aa[[f]])) aa[[f]] else if (!is.null(info[[f]])) info[[f]] else NA
+})
+af <- do.call(icesSAG:::stockFishdata, fishdata)[af_fields]
+
 file <- file.path("output/sag", paste0(info$StockCode, "_sag_upload.csv"))
 # icesSAG::writeSAG() 1.6.6 overwrites the AA record with the AF records and
-# writes row names, so the two records are written here with its own checks
-write.table(cbind("AA", do.call(icesSAG:::stockInfo, info)), file = file,
+# writes row names, so the two records are written here: one AA line, then a
+# line for each year
+write.table(cbind("AA", as.data.frame(aa)), file = file,
             sep = ",", col.names = FALSE, row.names = FALSE)
-write.table(cbind("AF", do.call(icesSAG:::stockFishdata, fishdata)),
-            file = file, sep = ",", col.names = FALSE, row.names = FALSE,
-            append = TRUE)
+write.table(cbind("AF", af), file = file, sep = ",", col.names = FALSE,
+            row.names = FALSE, append = TRUE)
