@@ -57,8 +57,12 @@ for (i in seq_along(FC)) {
   write.table(x = paste("\n", fc_lab), file = "output/forecast/tab_forecasts.txt",
               append = TRUE, row.names = FALSE, col.names = FALSE,
               quote = FALSE, sep = "\t")
+  # NB: The header is written separately, write.table() warns when appending
+  # column names
+  cat(paste(names(fc_tab), collapse = "\t"), "\n", sep = "",
+      file = "output/forecast/tab_forecasts.txt", append = TRUE)
   write.table(x = fc_tab, file = "output/forecast/tab_forecasts.txt",
-              append = TRUE, row.names = FALSE, col.names = TRUE,
+              append = TRUE, row.names = FALSE, col.names = FALSE,
               quote = FALSE, sep = "\t")
 }
 
