@@ -66,8 +66,19 @@ surv <- g3_fleet("surv") |> g3s_livesonareas(area)  # survey
 
 fleets <- list(comm = comm, surv = surv)
 
-# Settings for each fleet. survey_step: the step a survey fleet is in (it
-# takes a nominal 1 kg then)
+# Settings for each fleet:
+# - survey_step: the step a survey fleet is in (it takes a nominal 1 kg then)
+# - suitability: the fleet's selection, a gadget3 suitability formula
+#   By default:
+#     g3_suitability_exponentiall50()
+#
+#   To share another fleet's parameters, give that fleet as by_predator:
+#     g3_suitability_exponentiall50(by_stock = "species",
+#                                   by_predator = list(fleets$comm))
+#   To use a dome suitability:
+#     g3_suitability_andersenfleet(
+#       by_stock = "species",
+#       p5 = max(unlist(lapply(stocks, g3_stock_def, "maxmidlen"))))
 fleet_settings <- list(
   comm = list(),
   surv = list(survey_step = 1L)

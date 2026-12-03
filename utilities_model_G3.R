@@ -13,8 +13,9 @@
 # A fleet with a survey_step in fleet_settings is a survey fleet; every other
 # fleet is commercial, with <fleet>_landings data. Data sets are named
 # <source>_<type> (see data_G3.R); catch distributions are fitted to the catch
-# of their fleet. Fleet selection is by species (<species>.<fleet>.alpha,
-# .l50), so it is shared by the stocks of a species.
+# of their fleet. Fleet selection is by species (by default
+# <species>.<fleet>.alpha, .l50, or the fleet's suitability in fleet_settings),
+# so it is shared by the stocks of a species.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
@@ -166,10 +167,16 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
     g3_timeareadata(name, x[intersect(c("year", "step", "area", "weight"),
                                       names(x))], "weight")
   }
-  suit <- g3_suitability_exponentiall50(
-    g3_parameterized("alpha", by_stock = "species", by_predator = TRUE),
-    g3_parameterized("l50", by_stock = "species", by_predator = TRUE)
-  )
+  # Fleet selection: the fleet's suitability in fleet_settings, else
+  # exponential with an l50 (<species>.<fleet>.alpha, .l50)
+  suit <- function(f) {
+    s <- m$fleet_settings[[f]]$suitability
+    if (!is.null(s)) return(s)
+    g3_suitability_exponentiall50(
+      g3_parameterized("alpha", by_stock = "species", by_predator = TRUE),
+      g3_parameterized("l50", by_stock = "species", by_predator = TRUE)
+    )
+  }
   # Commercial fleets: landings in data years; in projection years the
   # harvest rate of the year (hr.<year>, a proportion of the suitable biomass
   # a year, spread over the steps by their length) times the fleet's share
@@ -180,7 +187,7 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
   comm_fleet <- function(f) {
     g3a_predate(
       fleets[[f]], stocks,
-      suitabilities = suit,
+      suitabilities = suit(f),
       catchability_f = g3a_predate_catchability_project(
         quota_f = hr,
         landings_f = landings(paste0(f, "_landings"),
@@ -200,7 +207,7 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
     )
     g3a_predate(
       fleets[[f]], stocks,
-      suitabilities = suit,
+      suitabilities = suit(f),
       catchability_f = g3a_predate_catchability_totalfleet(
         landings(paste0(f, "_landings"), surv_landings)
       ),
