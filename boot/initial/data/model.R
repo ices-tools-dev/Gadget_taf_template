@@ -4,12 +4,10 @@
 # need the model definitions (util_model_build() reads them from the script that
 # calls it).
 #
-# A fleet with a survey_step in fleet_settings is a survey fleet; every other
-# fleet is commercial, with its landings in
-# boot/data/g3_data/<fleet>_landings.csv. Catch distributions are fitted to the
-# catch of the fleet they are named after (see data_G3.R).
+# Catch distributions are fitted to the catch of the fleet or survey they are
+# named after (see data_G3.R).
 #
-# The lists of stocks and fleets are named by their gadget3 names.
+# The lists of stocks, fleets and surveys are named by their gadget3 names.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
@@ -59,16 +57,23 @@ mlgg <- 5
 # Ages over which F is averaged (Fbar)
 fbar_ages <- 4:8
 
-# Fleets ##################################################################
+# Fleets and surveys ######################################################
 
-comm <- g3_fleet("comm") |> g3s_livesonareas(area)  # commercial
-surv <- g3_fleet("surv") |> g3s_livesonareas(area)  # survey
+# Commercial fleets, each with its landings in
+# boot/data/g3_data/<fleet>_landings.csv
+fleets <- list(
+  comm = g3_fleet("comm") |> g3s_livesonareas(area)
+)
 
-fleets <- list(comm = comm, surv = surv)
+# Surveys
+surveys <- list(
+  surv = g3_fleet("surv") |> g3s_livesonareas(area)
+)
 
-# Settings for each fleet:
-# - survey_step: the step a survey fleet is in (it takes a nominal 1 kg then)
-# - suitability: the fleet's selection, a gadget3 suitability formula
+# Settings for each fleet and survey:
+# - survey_step (surveys): the step the survey is in (it takes a nominal 1 kg
+#   then)
+# - suitability: the selection, a gadget3 suitability formula
 #   By default:
 #     g3_suitability_exponentiall50(by_stock = stocks)
 #
@@ -80,7 +85,9 @@ fleets <- list(comm = comm, surv = surv)
 #       by_stock = stocks,
 #       p5 = max(unlist(lapply(stocks, g3_stock_def, "maxmidlen"))))
 fleet_settings <- list(
-  comm = list(),
+  comm = list()
+)
+survey_settings <- list(
   surv = list(survey_step = 1L)
 )
 

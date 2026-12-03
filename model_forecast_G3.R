@@ -81,7 +81,7 @@ p$value$project_years <- length(proj_years)
 p$value$report_detail <- 1
 
 # Shares of the commercial fleets in the projected harvest rate
-comm <- util_comm_fleets(fleets, fleet_settings)
+comm <- names(fleets)
 comm_landings <- vapply(comm, function(f) {
   x <- data[[paste0(f, "_landings")]]
   sum(x$weight[x$year %in% share.years])

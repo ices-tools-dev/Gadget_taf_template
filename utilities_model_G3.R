@@ -10,12 +10,12 @@
 # survey fleet, fitted to length distributions, age-length keys and
 # length-group survey indices.
 #
-# A fleet with a survey_step in fleet_settings is a survey fleet; every other
-# fleet is commercial, with <fleet>_landings data. Data sets are named
-# <source>_<type> (see data_G3.R); catch distributions are fitted to the catch
-# of their fleet. Fleet selection is by species (by default
-# <species>.<fleet>.alpha, .l50, or the fleet's suitability in fleet_settings),
-# so it is shared by the stocks of a species.
+# Commercial fleets have <fleet>_landings data; surveys take a nominal catch
+# in their survey_step. Data sets are named <source>_<type>
+# (see data_G3.R); catch distributions are fitted to the catch of their fleet
+# or survey. Selection is by species (by default <species>.<fleet>.alpha,
+# .l50, or the suitability in fleet_settings / survey_settings), so it is
+# shared by the stocks of a species.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
@@ -27,28 +27,27 @@ g3_max_age <- function(stocks) {
   max(unlist(lapply(stocks, g3_stock_def, "maxage")))
 }
 
-# Commercial fleets: the names of the fleets that are not surveys
-util_comm_fleets <- function(fleets, fleet_settings) {
-  missing <- setdiff(names(fleet_settings), names(fleets))
-  if (length(missing) > 0) {
-    stop("fleet_settings: no fleet ", paste(missing, collapse = ", "),
-         " in data/model.R")
-  }
-  surveys <- Filter(function(x) !is.null(x$survey_step), fleet_settings)
-  setdiff(names(fleets), names(surveys))
-}
-
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
 util_model_def <- function(env) {
   vars <- c("start_year", "step_lengths", "project_years", "mlgg",
-            "fbar_ages", "stocks", "fleets", "fleet_settings", "init_params")
+            "fbar_ages", "stocks", "fleets", "fleet_settings", "surveys",
+            "survey_settings", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
     stop(paste(missing, collapse = ", "), " not found: ",
          "source(\"data/model.R\") before building the model")
   }
-  mget(vars, envir = env, inherits = TRUE)
+  m <- mget(vars, envir = env, inherits = TRUE)
+  for (x in c("fleet", "survey")) {
+    unknown <- setdiff(names(m[[paste0(x, "_settings")]]),
+                       names(m[[paste0(x, "s")]]))
+    if (length(unknown) > 0) {
+      stop(x, "_settings: no ", x, " ", paste(unknown, collapse = ", "),
+           " in data/model.R")
+    }
+  }
+  m
 }
 
 # Data sets are named <source>_<type>. The type of each data set: "landings",
@@ -84,10 +83,9 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
   m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
-  comm <- util_comm_fleets(fleets, m$fleet_settings)
-  surveys <- setdiff(names(fleets), comm)
-  if (length(comm) == 0) stop("no commercial fleet in data/model.R")
-  missing <- comm[!paste0(comm, "_landings") %in% names(d)]
+  surveys <- m$surveys
+  if (length(fleets) == 0) stop("no commercial fleet in data/model.R")
+  missing <- names(fleets)[!paste0(names(fleets), "_landings") %in% names(d)]
   if (length(missing) > 0) {
     stop("no <fleet>_landings data for the commercial fleet ",
          paste(missing, collapse = ", "))
@@ -173,10 +171,10 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
     g3_timeareadata(name, x[intersect(c("year", "step", "area", "weight"),
                                       names(x))], "weight")
   }
-  # Fleet selection: the fleet's suitability in fleet_settings, else
+  # Selection: the suitability in the fleet's or survey's settings, else
   # exponential with an l50 (<species>.<fleet>.alpha, .l50)
-  suit <- function(f) {
-    s <- m$fleet_settings[[f]]$suitability
+  suit <- function(settings) {
+    s <- settings$suitability
     if (!is.null(s)) return(s)
     g3_suitability_exponentiall50(
       g3_parameterized("alpha", by_stock = stocks, by_predator = TRUE),
@@ -193,7 +191,7 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
   comm_fleet <- function(f) {
     g3a_predate(
       fleets[[f]], stocks,
-      suitabilities = suit(f),
+      suitabilities = suit(m$fleet_settings[[f]]),
       catchability_f = g3a_predate_catchability_project(
         quota_f = hr,
         landings_f = landings(paste0(f, "_landings"),
@@ -208,29 +206,30 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
   # Surveys: a nominal 1 kg in their step, so they remove nothing
   surv_fleet <- function(f) {
     surv_landings <- data.frame(
-      year = m$start_year:end_year, step = m$fleet_settings[[f]]$survey_step,
+      year = m$start_year:end_year, step = m$survey_settings[[f]]$survey_step,
       weight = 1
     )
     g3a_predate(
-      fleets[[f]], stocks,
-      suitabilities = suit(f),
+      surveys[[f]], stocks,
+      suitabilities = suit(m$survey_settings[[f]]),
       catchability_f = g3a_predate_catchability_totalfleet(
         landings(paste0(f, "_landings"), surv_landings)
       ),
       run_f = quote(!cur_year_projection)
     )
   }
-  fleet_actions <- c(lapply(comm, comm_fleet),
-                     lapply(surveys, surv_fleet))
+  fleet_actions <- c(lapply(names(fleets), comm_fleet),
+                     lapply(names(surveys), surv_fleet))
 
-  # Catch distributions, fitted to the catch of their fleet
+  # Catch distributions, fitted to the catch of their fleet or survey
   cdist <- function(name) {
     fleet <- g3_data_source(name)
-    if (!fleet %in% names(fleets)) {
-      stop(name, ": no fleet ", fleet, " in data/model.R")
+    catchers <- c(fleets, surveys)
+    if (!fleet %in% names(catchers)) {
+      stop(name, ": no fleet or survey ", fleet, " in data/model.R")
     }
     g3l_catchdistribution(
-      name, d[[name]], fleets = fleets[fleet], stocks = stocks,
+      name, d[[name]], fleets = catchers[fleet], stocks = stocks,
       function_f = g3l_distribution_sumofsquares(),
       report = TRUE, nll_breakdown = TRUE
     )
@@ -314,7 +313,7 @@ util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
   mature <- names(Filter(function(st) {
     st$name_parts["maturity"] %in% "mat"
   }, m$stocks))
-  comm <- util_comm_fleets(m$fleets, m$fleet_settings)
+  comm <- names(m$fleets)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))
   time <- dimnames(r[[paste0("dstart_", stocks[1], "__num")]])$time
@@ -334,7 +333,7 @@ util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
     } else {
       rep(as.numeric(st %in% mature), length(mid))
     }
-    # Biomass caught by the commercial fleets (every fleet but the surveys)
+    # Biomass caught by the commercial fleets (not the surveys)
     cons_names <- grep(paste0("^detail_", st, "_.*__cons$"), names(r),
                        value = TRUE)
     fleet <- sub(paste0("^detail_", st, "_(.*)__cons$"), "\\1", cons_names)

@@ -50,22 +50,34 @@ if (!any(type == "landings")) {
   stop("no <fleet>_landings data in boot/data/g3_data")
 }
 
-# The model definitions, for the model and output steps. The stocks and
-# fleets are named by their gadget3 names, and every fleet named in the data
-# must be a fleet of the model
+# The model definitions, for the model and output steps. The stocks, fleets
+# and surveys are named by their gadget3 names. Landings must be of a
+# (commercial) fleet of the model, catch distributions of a fleet or survey
 cp(taf.data.path("model.R"), "data/model.R")
 source("data/model.R")
-for (x in list(stocks = stocks, fleets = fleets)) {
+for (x in list(stocks = stocks, fleets = fleets, surveys = surveys)) {
   g3_names <- vapply(x, function(st) st$name, character(1))
   if (!identical(names(x), unname(g3_names))) {
-    stop("boot/data/model.R: name the stocks and fleets by their gadget3 ",
-         "names: ", paste(g3_names, collapse = ", "))
+    stop("boot/data/model.R: name the stocks, fleets and surveys by their ",
+         "gadget3 names: ", paste(g3_names, collapse = ", "))
   }
 }
-fleet_data <- names(g3_data)[type %in% c("landings", "catch")]
-unknown <- setdiff(g3_data_source(fleet_data), names(fleets))
+both <- intersect(names(fleets), names(surveys))
+if (length(both) > 0) {
+  stop("boot/data/model.R: ", paste(both, collapse = ", "),
+       " both a fleet and a survey")
+}
+unknown <- setdiff(g3_data_source(names(g3_data)[type == "landings"]),
+                   names(fleets))
 if (length(unknown) > 0) {
-  stop("no fleet ", paste(unknown, collapse = ", "), " in boot/data/model.R")
+  stop("landings of ", paste(unknown, collapse = ", "),
+       ", not a fleet in boot/data/model.R")
+}
+unknown <- setdiff(g3_data_source(names(g3_data)[type == "catch"]),
+                   c(names(fleets), names(surveys)))
+if (length(unknown) > 0) {
+  stop("no fleet or survey ", paste(unknown, collapse = ", "),
+       " in boot/data/model.R")
 }
 
 # Tables for the report: landings in tonnes by year, and the survey indices

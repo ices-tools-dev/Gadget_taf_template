@@ -100,8 +100,8 @@ A Gadget3 model is R code, not a configuration file. It is in two parts.
 
 `boot/initial/data/model.R` holds the model definitions. It is a TAF input
 like the data: `taf.boot()` copies it to `boot/data`, and `data.R` copies it
-to `data/model.R`, checking that every fleet named in the data is one of its
-fleets. The scripts that need the model definitions
+to `data/model.R`, checking that every fleet or survey named in the data is
+one of its fleets or surveys. The scripts that need the model definitions
 `source("data/model.R")`; `util_model_build()` then reads them from the script
 that calls it.
 
@@ -119,9 +119,10 @@ that calls it.
   `boot/data/maturity.csv`, or, in a model with a mature stock (a stock with
   the name part `maturity = "mat"`), the biomass of the mature stock.
 
-A fleet of `model.R` with a `survey_step` in `fleet_settings` is a survey
-fleet; every other fleet is commercial, and needs a `<fleet>_landings.csv`.
-Each catch distribution is fitted to the catch of its fleet.
+`model.R` lists the commercial fleets (`fleets`), each of which needs a
+`<fleet>_landings.csv`, and the surveys (`surveys`). A survey takes a nominal
+1 kg in its `survey_step` (in `survey_settings`). Each catch distribution is
+fitted to the catch of its fleet or survey.
 Each survey index has a slope on the model abundance (log scale), the
 parameter `<index>.sibeta`: 1, a proportional index, or NaN for a slope fitted
 by regression. `init_params()` in `model.R` sets them.
