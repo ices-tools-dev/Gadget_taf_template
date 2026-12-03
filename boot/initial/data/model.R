@@ -30,9 +30,12 @@ area <- c(area = 1L)
 
 # Stocks ##################################################################
 
-fish <- g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
-  g3s_livesonareas(area) |>
-  g3s_age(1L, 12L)
+# A single-stock model
+stocks <- list(
+  fish = g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
+    g3s_livesonareas(area) |>
+    g3s_age(1L, 12L)
+)
 
 stocks <- list(fish = fish)
 

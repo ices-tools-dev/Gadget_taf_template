@@ -23,7 +23,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 # Operating model: the stock of model.R, fished by its commercial fleet at a
 # known harvest rate, and its survey, which removes (almost) nothing
-stock <- fish
+stock <- stocks$fish
 actions <- list(
   g3a_time(start_year, end_year, step_lengths = step_lengths),
   g3a_initialconditions_normalcv(
