@@ -9,11 +9,6 @@
 # boot/data/g3_data/<fleet>_landings.csv. Catch distributions are fitted to the
 # catch of the fleet they are named after (see data_G3.R).
 #
-# For immature and mature stocks, give each its own g3_stock() with the species
-# as the first name part and a maturity name part, e.g.
-# g3_stock(c(species = "fish", maturity = "imm"), ...) and maturity = "mat",
-# and put both in stocks. SSB is then the mature stock. See the README.
-#
 # The lists of stocks and fleets are named by their gadget3 names.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
@@ -30,14 +25,33 @@ area <- c(area = 1L)
 
 # Stocks ##################################################################
 
-# A single-stock model
+# Choose one of the two structures below (the example uses the single stock),
+# and delete the other. The species is the first name part of each stock.
+
+# A single stock of the species, with maturity by length from
+# boot/data/maturity.csv
 stocks <- list(
   fish = g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
     g3s_livesonareas(area) |>
     g3s_age(1L, 12L)
 )
 
-stocks <- list(fish = fish)
+# Immature and mature stocks, told apart by their maturity name part. The
+# immature stock recruits, and matures (by length) and ages into the mature
+# stock; SSB is the mature stock. The mature stock's ages and lengths have to
+# take the fish leaving the immature stock: fish maturing younger than its
+# youngest age stay immature, smaller than its smallest length are lost, and
+# the immature stock's oldest age moves into it a year older
+# stocks <- list(
+#   fish_imm = g3_stock(c(species = "fish", maturity = "imm"),
+#                       seq(10, 100, 4)) |>
+#     g3s_livesonareas(area) |>
+#     g3s_age(1L, 10L),
+#   fish_mat = g3_stock(c(species = "fish", maturity = "mat"),
+#                       seq(10, 100, 4)) |>
+#     g3s_livesonareas(area) |>
+#     g3s_age(3L, 12L)
+# )
 
 # Maximum number of length groups a fish can grow in a time step
 mlgg <- 5
@@ -65,7 +79,7 @@ fleet_settings <- list(
 # model's parameter template
 init_params <- function(template, stocks) {
   midlen <- unlist(lapply(stocks, g3_stock_def, "midlen"))
-  template |>
+  p <- template |>
     g3_init_val("*.rec.scalar", 1e3, optimise = FALSE) |>
     g3_init_val("*.rec.#", 5, lower = 0.01, upper = 50) |>
     g3_init_val("*.rec.proj.#", 1, optimise = FALSE) |>
@@ -90,4 +104,18 @@ init_params <- function(template, stocks) {
     # slope fitted by regression
     g3_init_val("*.sibeta", 1, optimise = FALSE) |>
     g3_init_val("hr.#", 0, optimise = FALSE)
+  # Maturation, in a model with immature and mature stocks
+  if (any(grepl("\\.mat\\.alpha$", template$switch))) {
+    p <- p |>
+      # By length (after the fleets' *.*.alpha, which also matches)
+      g3_init_val("*.mat.alpha", 0.2, lower = 0.01, upper = 1) |>
+      g3_init_val("*.mat.l50", stats::median(midlen), lower = min(midlen),
+                  upper = max(midlen)) |>
+      # Proportion mature at age in the initial numbers
+      g3_init_val("*.mat_initial_alpha", 1, lower = 0.1, upper = 5) |>
+      g3_init_val("*.mat_initial_a50", mean(c(g3_min_age(stocks),
+                                              g3_max_age(stocks))),
+                  lower = g3_min_age(stocks), upper = g3_max_age(stocks))
+  }
+  p
 }

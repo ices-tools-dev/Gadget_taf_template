@@ -18,17 +18,6 @@
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
-# The names of the mature stocks: those with a maturity name part of "mat",
-# e.g. g3_stock(c(species = "fish", maturity = "mat"), ...). None in a model
-# without separate mature stocks
-util_mature_stocks <- function(stocks) {
-  mature <- vapply(stocks, function(st) {
-    parts <- st$name_parts
-    any(names(parts) %in% "maturity" & parts == "mat")
-  }, logical(1))
-  names(stocks)[mature]
-}
-
 # Youngest and oldest ages of the stocks
 g3_min_age <- function(stocks) {
   min(unlist(lapply(stocks, g3_stock_def, "minage")))
@@ -103,28 +92,75 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
   # NB: TMB's at_def() will evaluate rec even in historical periods, so we need an ifmissing
   # - https://github.com/gadget-framework/gadget3/issues/281
   rec <- g3_parameterized(
-    "rec", by_stock = TRUE, by_year = TRUE,
-    scale = g3_parameterized("rec.scalar", by_stock = TRUE),
+    "rec", by_stock = "species", by_year = TRUE,
+    scale = g3_parameterized("rec.scalar", by_stock = "species"),
     ifmissing = g3_parameterized("rec.proj", by_stock = "species",
                                  by_year = proj_years, value = 1,
                                  optimise = FALSE, ifmissing = NaN)
   )
 
-  # The same actions for each stock. For immature and mature stocks, recruit
-  # into the immature stock only and mature it into the mature stock (see the
-  # README)
-  stock_actions <- lapply(stocks, function(stock) list(
-    g3a_initialconditions_normalcv(
-      stock,
-      # Ages above the recruitment age; the first year class comes from
-      # recruitment
-      run_f = quote(cur_time == 0L && age > stock__minage)
-    ),
-    g3a_renewal_normalcv(stock, factor_f = rec, run_step = 1),
-    g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = m$mlgg)),
-    g3a_naturalmortality(stock),
-    g3a_age(stock)
-  ))
+  # The actions of each stock depend on its maturity name part:
+  # - none: a stock of the whole species, which recruits;
+  # - "imm": recruits, and matures and ages into the mature stock of its
+  #   species;
+  # - "mat": takes the fish maturing and ageing out of the immature stock.
+
+  stock_actions <- lapply(stocks, function(stock) {
+    maturity <- stock$name_parts["maturity"]  # NA without one, thus the %in% use
+
+    mature_into <- list()
+    if (maturity %in% "imm") {
+      # The mature stock of its species (the first name part)
+      mature_into <- Filter(function(st) {
+        st$name_parts["maturity"] %in% "mat" &&
+          st$name_parts[[1]] == stock$name_parts[[1]]
+      }, stocks)
+      if (length(mature_into) != 1) {
+        stop("immature stock ", stock$name, " needs one mature stock ",
+             "(maturity = \"mat\") of its species in data/model.R")
+      }
+    }
+
+    init_mature_prop <- g3a_mature_constant(
+      beta = g3_parameterized("mat_initial_alpha", by_stock = "species"),
+      a50 = g3_parameterized("mat_initial_a50", by_stock = "species")
+    )
+
+    c(list(
+      g3a_initialconditions_normalcv(
+        stock,
+        factor_f = g3a_renewal_initabund(
+          scalar = g3_parameterized("init.scalar", by_stock = "species"),
+          proportion_f = if (maturity %in% "imm") {
+            gadget3:::f_substitute(quote(1 - p), list(p = init_mature_prop))
+          } else if (maturity %in% "mat") {
+            init_mature_prop
+          } else g3_formula(1)
+        ),
+        by_stock = "species", wgt_by_stock = "species",
+        # A stock that recruits starts above the recruitment age; its first
+        # year class comes from recruitment
+        run_f = if (!maturity %in% "mat") quote(cur_time == 0L && age > stock__minage)
+                else quote(cur_time == 0L)
+      )),
+      # Every stock but a mature one recruits
+      if (!maturity %in% "mat") list(
+        g3a_renewal_normalcv(stock, factor_f = rec, run_step = 1,
+                             by_stock = "species", wgt_by_stock = "species")
+      ),
+      list(g3a_growmature(
+        stock,
+        g3a_grow_impl_bbinom(maxlengthgroupgrowth = m$mlgg,
+                             by_stock = "species"),
+        maturity_f = if (length(mature_into) > 0) {
+          g3a_mature_continuous(by_stock = "species")
+        } else ~0,
+        output_stocks = mature_into
+      ),
+      g3a_naturalmortality(stock),
+      g3a_age(stock, output_stocks = mature_into)
+    ))
+  })
 
   landings <- function(name, x) {
     g3_timeareadata(name, x[intersect(c("year", "step", "area", "weight"),
@@ -250,8 +286,8 @@ util_model_build <- function(d, end_year, params = NULL,
 #   n    numbers at the start of the year
 #   sw   mean weight (kg) at the start of the year
 #   mat  proportion mature at the start of the year: the share in the mature
-#        stocks of a model with mature stocks (util_mature_stocks()), else from
-#        the length ogive
+#        stocks (maturity name part "mat") of a model with mature stocks,
+#        else from the length ogive
 #   c    numbers caught by the commercial fleets in the year
 #   cw   mean weight (kg) in the catch
 #   f    F, -log(1 - c / n)
@@ -262,7 +298,9 @@ util_model_build <- function(d, end_year, params = NULL,
 # env: where data/model.R was sourced; by default the caller
 util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
   m <- util_model_def(env)
-  mature <- util_mature_stocks(m$stocks)
+  mature <- names(Filter(function(st) {
+    st$name_parts["maturity"] %in% "mat"
+  }, m$stocks))
   comm <- util_comm_fleets(m$fleets, m$fleet_settings)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))

@@ -258,23 +258,15 @@ writes the stock summary, retrospective and input plots and rounded tables.
 1. Replace `boot/initial/data/g3_data` with the stock's data, in the format
    above. Then delete `utilities_simulate_example_G3.R`,
    `g3_data_truth.csv` and their entries in `boot/DATA.bib`.
-2. Edit the model definitions in `boot/initial/data/model.R`. Before
+2. Edit the model definitions in `boot/initial/data/model.R`, choosing
+   between a single stock and immature and mature stocks. Before
    fitting, run the model once at the starting values
    (`model$r_model(model$tmb_param)`): if the understocking component is
    large, the initial stock and recruitment are too small for the landings;
    raise `init.scalar`, lower `init.F` or raise `rec`; if SSB is far above
    the stock's known size, lower them.
-3. Edit `utilities_model_G3.R`: stock actions and likelihood components.
-   For immature and mature stocks, give each its own `g3_stock()` in
-   `model.R`, with the species as the first name part and a maturity name
-   part (`c(species = "fish", maturity = "imm")` and `maturity = "mat"`);
-   SSB is then the mature stock. In `util_model_actions()`, recruit into the
-   immature stock only, mature it into the mature one
-   (`g3a_growmature(maturity_f =, output_stocks =)`,
-   `g3a_age(output_stocks =)`), and share the growth, recruitment and weight
-   parameters with `by_stock = "species"`. Parameters
-   by age shared by stocks of different ages fail (the table is made for the
-   first stock's ages): keep those by stock, or not by age.
+3. Edit `utilities_model_G3.R` if the stock actions or likelihood
+   components need custom actions.
 4. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
    `stock_info.csv`.
 5. In `model_forecast_G3.R`, check `rec.years`, `share.years` (with several
