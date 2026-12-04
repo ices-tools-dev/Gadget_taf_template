@@ -87,6 +87,23 @@ survey_settings <- list(
   surv = list()
 )
 
+# Likelihood ##############################################################
+
+# Settings for each catch distribution and survey index, by data set name
+# (boot/data/g3_data/<name>.csv):
+# - function_f: how the model is compared with the data, a gadget3 likelihood
+#   function
+#   By default, for catch distributions:
+#     g3l_distribution_sumofsquares()
+#   and for survey indices, with a <name>.sibeta parameter for the slope:
+#     g3l_distribution_surveyindices_log(alpha = NULL, beta = ...)
+#
+#   To compare an age-length key's ages within each length group:
+#     g3l_distribution_sumofsquares(over = c("area", "length"))
+likelihood_settings <- list(
+  surv_aldist = list()
+)
+
 # Parameters ##############################################################
 
 # Starting values, bounds and which parameters are estimated, from the

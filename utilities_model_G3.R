@@ -15,7 +15,8 @@
 # (see data_G3.R); catch distributions are fitted to the catch of their fleet
 # or survey. Selection is by species (by default <species>.<fleet>.alpha,
 # .l50, or the suitability in fleet_settings / survey_settings), so it is
-# shared by the stocks of a species.
+# shared by the stocks of a species. likelihood_settings can change how a
+# data set is compared with the model.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
@@ -32,7 +33,7 @@ g3_max_age <- function(stocks) {
 util_model_def <- function(env) {
   vars <- c("start_year", "step_lengths", "project_years", "mlgg",
             "fbar_ages", "stocks", "fleets", "fleet_settings", "surveys",
-            "survey_settings", "init_params")
+            "survey_settings", "likelihood_settings", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
     stop(paste(missing, collapse = ", "), " not found: ",
@@ -228,6 +229,23 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
   fleet_actions <- c(lapply(names(fleets), comm_fleet),
                      lapply(names(surveys), surv_fleet))
 
+  # Likelihood components: one for each catch distribution and survey index,
+  # compared with the model by the function_f in likelihood_settings, else
+  # default. function_f is passed as a variable, which gadget3 names the
+  # component after the g3l_distribution_*() function that made it
+  # (e.g. cdist_sumofsquares_<name>)
+  si <- names(d)[g3_data_type(names(d)) %in% "index"]
+  dists <- names(d)[g3_data_type(names(d)) %in% "catch"]
+  unknown <- setdiff(names(m$likelihood_settings), c(dists, si))
+  if (length(unknown) > 0) {
+    stop("likelihood_settings: no catch distribution or survey index ",
+         paste(unknown, collapse = ", "), " in the data")
+  }
+  lik_function <- function(name, default) {
+    f <- m$likelihood_settings[[name]]$function_f
+    if (is.null(f)) default else f
+  }
+
   # Catch distributions, fitted to the catch of their fleet or survey
   cdist <- function(name) {
     fleet <- g3_data_source(name)
@@ -235,27 +253,27 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
     if (!fleet %in% names(catchers)) {
       stop(name, ": no fleet or survey ", fleet, " in data/model.R")
     }
+    f <- lik_function(name, g3l_distribution_sumofsquares())
     g3l_catchdistribution(
       name, d[[name]], fleets = catchers[fleet], stocks = stocks,
-      function_f = g3l_distribution_sumofsquares(),
+      function_f = f,
       report = TRUE, nll_breakdown = TRUE
     )
   }
-  si <- names(d)[g3_data_type(names(d)) %in% "index"]
-  dists <- names(d)[g3_data_type(names(d)) %in% "catch"]
   likelihood_actions <- c(
     list(g3l_understocking(stocks, nll_breakdown = TRUE, weight = 1e6)),
     lapply(dists, cdist),
     lapply(si, function(name) {
+      f <- lik_function(name, g3l_distribution_surveyindices_log(
+        # Slope on the model abundance (log scale): <index>.sibeta, 1 for a
+        # proportional index, NaN for a slope fitted by regression
+        alpha = NULL,
+        beta = g3_parameterized(paste0(name, ".sibeta"), value = 1,
+                                optimise = FALSE)
+      ))
       g3l_abundancedistribution(
         name, d[[name]], stocks = stocks,
-        function_f = g3l_distribution_surveyindices_log(
-          # Slope on the model abundance (log scale): <index>.sibeta, 1 for a
-          # proportional index, NaN for a slope fitted by regression
-          alpha = NULL,
-          beta = g3_parameterized(paste0(name, ".sibeta"), value = 1,
-                                  optimise = FALSE)
-        ),
+        function_f = f,
         report = TRUE, nll_breakdown = TRUE
       )
     })

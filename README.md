@@ -125,7 +125,9 @@ that calls it.
 any. Each catch distribution is fitted to the catch of its fleet or survey.
 Each survey index has a slope on the model abundance (log scale), the
 parameter `<index>.sibeta`: 1, a proportional index, or NaN for a slope fitted
-by regression. `init_params()` in `model.R` sets them.
+by regression. `init_params()` in `model.R` sets them. `likelihood_settings` in
+`model.R` can give a catch distribution or survey index another likelihood
+function, e.g. an age-length key compared within each length group.
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
 fleet's share (gadget3's `<fleet>.quota.prop`). Recruitment in projection
