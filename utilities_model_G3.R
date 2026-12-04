@@ -83,47 +83,19 @@ g3_end_year <- function(d) {
   max(unlist(lapply(landings, function(x) x$year)))
 }
 
-# Model actions. The stocks are of one species
+# Actions of the stocks: initial numbers, recruitment, growth, maturation,
+# natural mortality and ageing
 #
-# d: list of data frames from data/g3_data.rds
-# end_year: last data year
-# env: where data/model.R was sourced; by default the caller
-# M: natural mortality, used by the stocks and their initial numbers. By
-#   default by age, shared by the stocks (a parameter table by age given the
-#   stocks as by_stock covers all their ages, where by_stock = "species" would
-#   only cover the first stock's)
-util_model_actions <- function(d, end_year, env = parent.frame(),
-                               M = g3_parameterized("M", by_stock = stocks,
-                                                    by_age = TRUE)) {
-  m <- util_model_def(env)
+# m: the model definitions (util_model_def())
+# rec: recruitment by year
+# M: natural mortality
+util_stock_actions <- function(m, rec, M) {
   stocks <- m$stocks
-  fleets <- m$fleets
-  surveys <- m$surveys
-  if (length(fleets) == 0) stop("no commercial fleet in data/model.R")
-  missing <- names(fleets)[!paste0(names(fleets), "_landings") %in% names(d)]
-  if (length(missing) > 0) {
-    stop("no <fleet>_landings data for the commercial fleet ",
-         paste(missing, collapse = ", "))
-  }
-  proj_years <- seq(end_year + 1, length.out = m$project_years)
-
-  # Recruitment by year; in projection years a fixed value per year, set by
-  # the forecast (mean or resampled historical recruitment).
-  # NB: TMB's at_def() will evaluate rec even in historical periods, so we need an ifmissing
-  # - https://github.com/gadget-framework/gadget3/issues/281
-  rec <- g3_parameterized(
-    "rec", by_stock = stocks, by_year = TRUE,
-    scale = g3_parameterized("rec.scalar", by_stock = stocks),
-    ifmissing = g3_parameterized("rec.proj", by_stock = stocks,
-                                 by_year = proj_years, value = 1,
-                                 optimise = FALSE, ifmissing = NaN)
-  )
-
   # The actions of each stock depend on its name in the stocks list:
   # - "imm": recruits, and matures and ages into the mature stock;
   # - "mat": takes the fish maturing and ageing out of the immature stock;
   # - any other: a stock of the whole species, which recruits.
-  stock_actions <- lapply(names(stocks), function(role) {
+  lapply(names(stocks), function(role) {
     stock <- stocks[[role]]
     mature_into <- if (role == "imm") stocks["mat"] else list()
 
@@ -170,46 +142,61 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
       g3a_age(stock, output_stocks = mature_into)
     ))
   })
+}
 
-  landings <- function(name, x) {
-    g3_timeareadata(name, x[intersect(c("year", "step", "area", "weight"),
-                                      names(x))], "weight")
+# Actions of the commercial fleets: landings in data years; in projection
+# years the harvest rate of the year (hr.<year>, a proportion of the suitable
+# biomass a year, spread over the steps by their length) times the fleet's
+# share (<fleet>.quota.prop), both set by the forecast. Selection is the
+# suitability in the fleet's settings, else exponential with an l50
+# (<species>.<fleet>.alpha, .l50)
+#
+# m: the model definitions (util_model_def())
+# d: list of data frames from data/g3_data.rds
+# proj_years: the projection years
+util_fleets_actions <- function(m, d, proj_years) {
+  fleets <- m$fleets
+  if (length(fleets) == 0) stop("no commercial fleet in data/model.R")
+  missing <- names(fleets)[!paste0(names(fleets), "_landings") %in% names(d)]
+  if (length(missing) > 0) {
+    stop("no <fleet>_landings data for the commercial fleet ",
+         paste(missing, collapse = ", "))
   }
-  # Selection: the suitability in the fleet's or survey's settings, else
-  # exponential with an l50 (<species>.<fleet>.alpha, .l50)
-  suit <- function(settings) {
-    s <- settings$suitability
-    if (!is.null(s)) return(s)
-    g3_suitability_exponentiall50(
-      g3_parameterized("alpha", by_stock = stocks, by_predator = TRUE),
-      g3_parameterized("l50", by_stock = stocks, by_predator = TRUE)
-    )
-  }
-  # Commercial fleets: landings in data years; in projection years the
-  # harvest rate of the year (hr.<year>, a proportion of the suitable biomass
-  # a year, spread over the steps by their length) times the fleet's share
-  # (<fleet>.quota.prop), both set by the forecast
   hr <- g3_parameterized("hr", by_year = proj_years, value = 0,
                          optimise = FALSE, ifmissing = 0)
   attr(hr, "catchability_unit") <- "harvest-rate-year"
-  comm_fleet <- function(f) {
+  lapply(names(fleets), function(f) {
+    landings <- d[[paste0(f, "_landings")]]
     g3a_predate(
-      fleets[[f]], stocks,
-      suitabilities = suit(m$fleet_settings[[f]]),
+      fleets[[f]], m$stocks,
+      suitabilities = m$fleet_settings[[f]]$suitability %||%
+        g3_suitability_exponentiall50(by_stock = m$stocks),
       catchability_f = g3a_predate_catchability_project(
         quota_f = hr,
-        landings_f = landings(paste0(f, "_landings"),
-                              d[[paste0(f, "_landings")]]),
+        landings_f = g3_timeareadata(
+          paste0(f, "_landings"),
+          landings[intersect(c("year", "step", "area", "weight"),
+                             names(landings))],
+          "weight"
+        ),
         interim_f = NULL,
         quota_prop = g3_parameterized("quota.prop", by_predator = TRUE,
                                       value = 1, optimise = FALSE),
         unit = "biomass"
       )
     )
-  }
-  # Surveys: a nominal 1 kg, so they remove nothing, in the years and steps of
-  # their catch distributions. A survey with none (only indices) has no catch
-  surv_fleet <- function(f) {
+  })
+}
+
+# Actions of the surveys: a nominal 1 kg, so they remove nothing, in the years
+# and steps of their catch distributions. A survey with none (only indices)
+# has no catch. Selection as for the commercial fleets, from the survey's
+# settings
+#
+# m: the model definitions (util_model_def())
+# d: list of data frames from data/g3_data.rds
+util_surveys_actions <- function(m, d) {
+  lapply(names(m$surveys), function(f) {
     dists <- names(d)[g3_data_type(names(d)) %in% "catch" &
                         g3_data_source(names(d)) == f]
     if (length(dists) == 0) return(list())
@@ -218,16 +205,46 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
     })))
     surv_landings$weight <- 1
     g3a_predate(
-      surveys[[f]], stocks,
-      suitabilities = suit(m$survey_settings[[f]]),
+      m$surveys[[f]], m$stocks,
+      suitabilities = m$survey_settings[[f]]$suitability %||%
+        g3_suitability_exponentiall50(by_stock = m$stocks),
       catchability_f = g3a_predate_catchability_totalfleet(
-        landings(paste0(f, "_landings"), surv_landings)
+        g3_timeareadata(paste0(f, "_landings"), surv_landings, "weight")
       ),
       run_f = quote(!cur_year_projection)
     )
-  }
-  fleet_actions <- c(lapply(names(fleets), comm_fleet),
-                     lapply(names(surveys), surv_fleet))
+  })
+}
+
+# Model actions. The stocks are of one species
+#
+# d: list of data frames from data/g3_data.rds
+# end_year: last data year
+# env: where data/model.R was sourced; by default the caller
+# M: natural mortality, used by the stocks and their initial numbers. By
+#   default by age, shared by the stocks (a parameter table by age given the
+#   stocks as by_stock covers all their ages, where by_stock = "species" would
+#   only cover the first stock's)
+util_model_actions <- function(d, end_year, env = parent.frame(),
+                               M = g3_parameterized("M", by_stock = stocks,
+                                                    by_age = TRUE)) {
+  m <- util_model_def(env)
+  stocks <- m$stocks
+  fleets <- m$fleets
+  surveys <- m$surveys
+  proj_years <- seq(end_year + 1, length.out = m$project_years)
+
+  # Recruitment by year; in projection years a fixed value per year, set by
+  # the forecast (mean or resampled historical recruitment).
+  # NB: TMB's at_def() will evaluate rec even in historical periods, so we need an ifmissing
+  # - https://github.com/gadget-framework/gadget3/issues/281
+  rec <- g3_parameterized(
+    "rec", by_stock = stocks, by_year = TRUE,
+    scale = g3_parameterized("rec.scalar", by_stock = stocks),
+    ifmissing = g3_parameterized("rec.proj", by_stock = stocks,
+                                 by_year = proj_years, value = 1,
+                                 optimise = FALSE, ifmissing = NaN)
+  )
 
   # Likelihood components: one for each catch distribution and survey index,
   # compared with the model by the function_f in likelihood_settings, else
@@ -281,7 +298,10 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
 
   c(
     list(g3a_time(m$start_year, end_year, step_lengths = m$step_lengths)),
-    stock_actions, fleet_actions, likelihood_actions
+    util_stock_actions(m, rec, M),
+    util_fleets_actions(m, d, proj_years),
+    util_surveys_actions(m, d),
+    likelihood_actions
   )
 }
 
