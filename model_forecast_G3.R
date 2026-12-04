@@ -53,22 +53,10 @@ rec.years <- (base.yr - 10):(base.yr - 1)
 share.years <- base.yr
 
 # load reference points, TAC and maturity
-refpts_path <- taf.data.path("reference_points.csv")
-TAC_path <- taf.data.path("tac.csv")
-if (file.exists(refpts_path)) {
-  refpts <- read.taf(refpts_path)
-  for (rp in names(refpts)) assign(rp, refpts[[rp]])
-} else {
-  ## Reference points input values (PLACEHOLDERS, replace with the stock's)
-  Fmsy <- 0.12; Fmsy_lw <- 0.09; Fmsy_up <- 0.15; Fpa <- 0.18; Flim <- 0.25
-  Blim <- 90000; MSYBtrigger <- 125000; Bpa <- 125000
-}
-if (file.exists(TAC_path)) {
-  TAC <- read.taf(TAC_path)
-  TAC <- TAC$TAC[TAC$Year == int.yr]
-} else {
-  TAC <- 36000 # PLACEHOLDER, TAC of the intermediate year
-}
+refpts <- read.taf(taf.data.path("reference_points.csv"))
+for (rp in names(refpts)) assign(rp, refpts[[rp]])
+TAC <- read.taf(taf.data.path("tac.csv"))
+TAC <- TAC$TAC[TAC$Year == int.yr]
 mat <- read.taf(taf.data.path("maturity.csv"))
 
 # ====================================================================

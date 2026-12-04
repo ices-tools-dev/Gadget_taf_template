@@ -16,12 +16,7 @@ forecast <- readRDS("model/forecast/forecast.rds")
 F_range <- readRDS("model/forecast/forecast_F_range.rds")
 FC <- forecast$scenarios
 
-refpts_path <- taf.data.path("reference_points.csv")
-if (file.exists(refpts_path)) {
-  Blim <- read.taf(refpts_path)$Blim
-} else {
-  Blim <- 90000 # PLACEHOLDER, just need Blim for this script
-}
+Blim <- read.taf(taf.data.path("reference_points.csv"))$Blim
 
 assess.yr <- forecast$int.yr
 advice.yr <- forecast$advice.yr

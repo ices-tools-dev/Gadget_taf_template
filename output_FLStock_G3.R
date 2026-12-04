@@ -14,12 +14,7 @@ library(FLCore)
 source("utilities_model_G3.R")
 source("data/model.R") # model definitions
 
-info_path <- taf.data.path("stock_info.csv")
-if (file.exists(info_path)) {
-  stock_code <- read.taf(info_path)$StockCode
-} else {
-  stock_code <- "fish.27.sim" # PLACEHOLDER, the stock code
-}
+stock_code <- read.taf(taf.data.path("stock_info.csv"))$StockCode
 file_code <- gsub(".", "_", stock_code, fixed = TRUE)
 
 flq <- function(name, units) {

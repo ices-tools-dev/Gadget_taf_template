@@ -16,25 +16,8 @@ source("data/model.R") # model definitions
 
 mkdir("output/sag")
 
-info_path <- taf.data.path("stock_info.csv")
-refpts_path <- taf.data.path("reference_points.csv")
-if (file.exists(info_path)) {
-  info <- as.list(read.taf(info_path))
-} else {
-  ## Stock information (PLACEHOLDERS, replace with the stock's)
-  info <- list(StockCode = "fish.27.sim", AssessmentYear = 2026,
-               ContactPerson = "assessor@example.org", StockCategory = 1,
-               ModelType = "A", ModelName = "Gadget3", Purpose = "Advice",
-               CatchesLandingsUnits = "t", RecruitmentUnits = "NE3",
-               StockSizeUnits = "t", ConfidenceIntervalDefinition = "95%")
-}
-if (file.exists(refpts_path)) {
-  refpts <- read.taf(refpts_path)
-} else {
-  ## Reference points (PLACEHOLDERS, replace with the stock's)
-  refpts <- data.frame(Fmsy = 0.12, Fpa = 0.18, Flim = 0.25,
-                       Blim = 90000, Bpa = 125000, MSYBtrigger = 125000)
-}
+info <- as.list(read.taf(taf.data.path("stock_info.csv")))
+refpts <- read.taf(taf.data.path("reference_points.csv"))
 
 info$RecruitmentAge <- g3_min_age(stocks)
 info$Fage <- paste(range(fbar_ages), collapse = "-")

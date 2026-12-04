@@ -13,15 +13,7 @@ library(icesASD)
 
 mkdir("output/asd")
 
-info_path <- taf.data.path("stock_info.csv")
-if (file.exists(info_path)) {
-  stock_info <- read.taf(info_path)
-} else {
-  ## Stock information (PLACEHOLDERS, replace with the stock's)
-  stock_info <- data.frame(StockCode = "fish.27.sim", AssessmentYear = 2026,
-                           ContactPerson = "assessor@example.org",
-                           Purpose = "Advice")
-}
+stock_info <- read.taf(taf.data.path("stock_info.csv"))
 info <- list(stockCode = stock_info$StockCode,
              AssessmentYear = stock_info$AssessmentYear,
              Purpose = stock_info$Purpose,
