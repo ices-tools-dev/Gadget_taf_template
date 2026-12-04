@@ -116,8 +116,8 @@ that calls it.
   and Fbar, from the model's detailed report, summed over the stocks. The
   model is length based, so F at age is `-log(1 - C/N)` from catch and
   numbers at age. SSB uses the maturity ogive by length in
-  `boot/data/maturity.csv`, or, in a model with a mature stock (a stock with
-  the name part `maturity = "mat"`), the biomass of the mature stock.
+  `boot/data/maturity.csv`, or, in a model with a mature stock (`mat` in the
+  list of stocks), the biomass of the mature stock.
 
 `model.R` lists the commercial fleets (`fleets`), each of which needs a
 `<fleet>_landings.csv`, and the surveys (`surveys`). A survey takes a nominal

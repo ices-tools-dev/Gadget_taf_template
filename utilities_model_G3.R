@@ -39,6 +39,20 @@ util_model_def <- function(env) {
          "source(\"data/model.R\") before building the model")
   }
   m <- mget(vars, envir = env, inherits = TRUE)
+  # The stocks: a single stock, or immature and mature stocks named imm and mat
+  # (util_model_actions() decides each stock's actions by its name)
+  if (length(m$stocks) == 1 &&
+      isFALSE(names(m$stocks) %in% c("", "imm", "mat"))) {
+    # 1-stock model, we'll produce a set of actions for a single stock
+  } else if (identical(sort(names(m$stocks)), c("imm", "mat"))) {
+    # 2-stock model, with immature/mature
+  } else {
+    stop(
+      "Unknown stock names: ",
+      paste(names(m$stocks), collapse = ", "),
+      ". There should either be 1 stock, or 2 named imm & mat"
+    )
+  }
   for (x in c("fleet", "survey")) {
     unknown <- setdiff(names(m[[paste0(x, "_settings")]]),
                        names(m[[paste0(x, "s")]]))
@@ -104,24 +118,13 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
                                  optimise = FALSE, ifmissing = NaN)
   )
 
-  # The actions of each stock depend on its maturity name part:
-  # - none: a stock of the whole species, which recruits;
+  # The actions of each stock depend on its name in the stocks list:
   # - "imm": recruits, and matures and ages into the mature stock;
-  # - "mat": takes the fish maturing and ageing out of the immature stock.
-
-  stock_actions <- lapply(stocks, function(stock) {
-    maturity <- stock$name_parts["maturity"]  # NA without one, thus the %in% use
-
-    mature_into <- list()
-    if (maturity %in% "imm") {
-      mature_into <- Filter(function(st) {
-        st$name_parts["maturity"] %in% "mat"
-      }, stocks)
-      if (length(mature_into) != 1) {
-        stop("immature stock ", stock$name, " needs one mature stock ",
-             "(maturity = \"mat\") in data/model.R")
-      }
-    }
+  # - "mat": takes the fish maturing and ageing out of the immature stock;
+  # - any other: a stock of the whole species, which recruits.
+  stock_actions <- lapply(names(stocks), function(role) {
+    stock <- stocks[[role]]
+    mature_into <- if (role == "imm") stocks["mat"] else list()
 
     init_mature_prop <- g3a_mature_constant(
       beta = g3_parameterized("mat_initial_alpha", by_stock = stocks),
@@ -136,20 +139,20 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
           init = g3_parameterized("init", value = 1, by_stock = stocks,
                                   by_age = TRUE),
           M = M,
-          proportion_f = if (maturity %in% "imm") {
+          proportion_f = if (role == "imm") {
             gadget3:::f_substitute(quote(1 - p), list(p = init_mature_prop))
-          } else if (maturity %in% "mat") {
+          } else if (role == "mat") {
             init_mature_prop
           } else g3_formula(1)
         ),
         by_stock = stocks, wgt_by_stock = stocks,
         # A stock that recruits starts above the recruitment age; its first
         # year class comes from recruitment
-        run_f = if (!maturity %in% "mat") quote(cur_time == 0L && age > stock__minage)
+        run_f = if (role != "mat") quote(cur_time == 0L && age > stock__minage)
                 else quote(cur_time == 0L)
       )),
       # Every stock but a mature one recruits
-      if (!maturity %in% "mat") list(
+      if (role != "mat") list(
         g3a_renewal_normalcv(stock, factor_f = rec, run_step = 1,
                              by_stock = stocks, wgt_by_stock = stocks)
       ),
@@ -302,8 +305,7 @@ util_model_build <- function(d, end_year, params = NULL,
 #   n    numbers at the start of the year
 #   sw   mean weight (kg) at the start of the year
 #   mat  proportion mature at the start of the year: the share in the mature
-#        stocks (maturity name part "mat") of a model with mature stocks,
-#        else from the length ogive
+#        stock (stocks$mat) of a model with one, else from the length ogive
 #   c    numbers caught by the commercial fleets in the year
 #   cw   mean weight (kg) in the catch
 #   f    F, -log(1 - c / n)
@@ -314,9 +316,7 @@ util_model_build <- function(d, end_year, params = NULL,
 # env: where data/model.R was sourced; by default the caller
 util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
   m <- util_model_def(env)
-  mature <- names(Filter(function(st) {
-    st$name_parts["maturity"] %in% "mat"
-  }, m$stocks))
+  mature <- m$stocks[["mat"]]$name  # NULL without a mature stock
   comm <- names(m$fleets)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))

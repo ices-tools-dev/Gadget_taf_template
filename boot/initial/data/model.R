@@ -7,7 +7,7 @@
 # Catch distributions are fitted to the catch of the fleet or survey they are
 # named after (see data_G3.R).
 #
-# The lists of stocks, fleets and surveys are named by their gadget3 names.
+# The lists of fleets and surveys are named by their gadget3 names.
 
 taf.library(gadget3) # boot/SOFTWARE.bib
 
@@ -34,19 +34,15 @@ stocks <- list(
     g3s_age(1L, 12L)
 )
 
-# Immature and mature stocks, told apart by their maturity name part. The
-# immature stock recruits, and matures (by length) and ages into the mature
-# stock; SSB is the mature stock. The mature stock's ages and lengths have to
-# take the fish leaving the immature stock: fish maturing younger than its
-# youngest age stay immature, smaller than its smallest length are lost, and
-# the immature stock's oldest age moves into it a year older
+# A 2 stock model, with immature/mature stocks.
+# Immatures mature into matures, and SSB is the entire mature stock.
 # stocks <- list(
-#   fish_imm = g3_stock(c(species = "fish", maturity = "imm"),
-#                       seq(10, 100, 4)) |>
+#   imm = g3_stock(c(species = "fish", maturity = "imm"),
+#                  seq(10, 100, 4)) |>
 #     g3s_livesonareas(area) |>
 #     g3s_age(1L, 10L),
-#   fish_mat = g3_stock(c(species = "fish", maturity = "mat"),
-#                       seq(10, 100, 4)) |>
+#   mat = g3_stock(c(species = "fish", maturity = "mat"),
+#                  seq(10, 100, 4)) |>
 #     g3s_livesonareas(area) |>
 #     g3s_age(3L, 12L)
 # )
@@ -123,7 +119,7 @@ init_params <- function(template, stocks) {
     g3_init_val("*.sibeta", 1, optimise = FALSE) |>
     g3_init_val("hr.#", 0, optimise = FALSE)
   # Maturation, in a model with immature and mature stocks
-  if (any(grepl("\\.mat\\.alpha$", template$switch))) {
+  if (!is.null(stocks[["mat"]])) {
     p <- p |>
       # By length (after the fleets' *.*.alpha, which also matches)
       g3_init_val("*.mat.alpha", 0.2, lower = 0.01, upper = 1) |>

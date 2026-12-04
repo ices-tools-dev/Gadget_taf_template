@@ -50,15 +50,15 @@ if (!any(type == "landings")) {
   stop("no <fleet>_landings data in boot/data/g3_data")
 }
 
-# The model definitions, for the model and output steps. The stocks, fleets
-# and surveys are named by their gadget3 names. Landings must be of a
+# The model definitions, for the model and output steps. The fleets and
+# surveys are named by their gadget3 names. Landings must be of a
 # (commercial) fleet of the model, catch distributions of a fleet or survey
 cp(taf.data.path("model.R"), "data/model.R")
 source("data/model.R")
-for (x in list(stocks = stocks, fleets = fleets, surveys = surveys)) {
+for (x in list(fleets = fleets, surveys = surveys)) {
   g3_names <- vapply(x, function(st) st$name, character(1))
   if (!identical(names(x), unname(g3_names))) {
-    stop("boot/data/model.R: name the stocks, fleets and surveys by their ",
+    stop("boot/data/model.R: name the fleets and surveys by their ",
          "gadget3 names: ", paste(g3_names, collapse = ", "))
   }
 }
