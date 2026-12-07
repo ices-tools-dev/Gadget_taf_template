@@ -27,8 +27,8 @@ util_max_age <- function(stocks) max(unlist(g3_stock_def(stocks, "maxage")))
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
 util_model_def <- function(env) {
-  vars <- c("start_year", "step_lengths", "project_years", "stocks",
-            "stock_settings", "fleets", "fleet_settings", "surveys",
+  vars <- c("start_year", "end_year", "step_lengths", "project_years",
+            "stocks", "stock_settings", "fleets", "fleet_settings", "surveys",
             "survey_settings", "likelihood_settings", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
@@ -108,10 +108,16 @@ util_data_type <- function(x) {
 # The source (fleet or survey) of each data set
 util_data_source <- function(x) sub("_[^_]*$", "", x)
 
-# Last data year: the last year with landings
-util_end_year <- function(d) {
-  landings <- d[util_data_type(names(d)) %in% "landings"]
-  max(unlist(lapply(landings, function(x) x$year)))
+# Last data year: end_year in the model definitions, else the last year with
+# landings
+#
+# d: list of data frames from data/g3_data.rds
+# env: where data/model.R was sourced; by default the caller
+util_end_year <- function(d, env = parent.frame()) {
+  util_model_def(env)$end_year %||% {
+    landings <- d[util_data_type(names(d)) %in% "landings"]
+    max(unlist(lapply(landings, function(x) x$year)))
+  }
 }
 
 # Actions of the stocks: initial numbers, recruitment, growth, maturation,

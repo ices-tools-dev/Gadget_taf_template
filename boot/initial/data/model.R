@@ -14,6 +14,10 @@ taf.library(gadget3) # boot/SOFTWARE.bib
 # Time ####################################################################
 
 start_year <- 1995
+# Last data year, or NULL for the last year with landings. E.g. the year
+# before the current year:
+#   end_year <- as.integer(format(Sys.Date(), "%Y")) - 1L
+end_year <- NULL
 step_lengths <- c(6, 6)
 # Years with no catch at age (the stock is projected after the last data
 # year): the intermediate year, the advice year and the year after
