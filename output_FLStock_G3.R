@@ -70,7 +70,7 @@ landings(stock) <- computeLandings(stock)
 discards(stock) <- computeDiscards(stock)
 stock(stock) <- computeStock(stock)
 range(stock)[c("minfbar", "maxfbar")] <- range(util_fbar_ages())
-range(stock)["plusgroup"] <- g3_max_age(stocks)
+range(stock)["plusgroup"] <- util_max_age(stocks)
 
 stock@name <- stock_code
 stock@desc <- paste(stock_code, "- FLStock created from Gadget3 model estimates")

@@ -21,12 +21,8 @@
 taf.library(gadget3) # boot/SOFTWARE.bib
 
 # Youngest and oldest ages of the stocks
-g3_min_age <- function(stocks) {
-  min(unlist(lapply(stocks, g3_stock_def, "minage")))
-}
-g3_max_age <- function(stocks) {
-  max(unlist(lapply(stocks, g3_stock_def, "maxage")))
-}
+util_min_age <- function(stocks) min(unlist(g3_stock_def(stocks, "minage")))
+util_max_age <- function(stocks) max(unlist(g3_stock_def(stocks, "maxage")))
 
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
@@ -103,18 +99,18 @@ util_fbar_ages <- function(env = parent.frame()) {
 # Data sets are named <source>_<type>. The type of each data set: "landings",
 # "catch" (a catch distribution: ldist, aldist, matp, sexdist) or "index"
 # (a survey index: SI, len<n>SI); NA for other names
-g3_data_type <- function(x) {
+util_data_type <- function(x) {
   type <- ifelse(grepl("_", x), sub("^.*_", "", x), "")
   ifelse(type == "landings", "landings",
          ifelse(type %in% c("ldist", "aldist", "matp", "sexdist"), "catch",
                 ifelse(grepl("^(len[0-9]+)?SI$", type), "index", NA)))
 }
 # The source (fleet or survey) of each data set
-g3_data_source <- function(x) sub("_[^_]*$", "", x)
+util_data_source <- function(x) sub("_[^_]*$", "", x)
 
 # Last data year: the last year with landings
-g3_end_year <- function(d) {
-  landings <- d[g3_data_type(names(d)) %in% "landings"]
+util_end_year <- function(d) {
+  landings <- d[util_data_type(names(d)) %in% "landings"]
   max(unlist(lapply(landings, function(x) x$year)))
 }
 
@@ -236,8 +232,8 @@ util_fleets_actions <- function(m, d, proj_years) {
 # d: list of data frames from data/g3_data.rds
 util_surveys_actions <- function(m, d) {
   lapply(names(m$surveys), function(f) {
-    dists <- names(d)[g3_data_type(names(d)) %in% "catch" &
-                        g3_data_source(names(d)) == f]
+    dists <- names(d)[util_data_type(names(d)) %in% "catch" &
+                        util_data_source(names(d)) == f]
     if (length(dists) == 0) return(list())
     surv_landings <- unique(do.call(rbind, lapply(d[dists], function(x) {
       x[c("year", "step")]
@@ -284,8 +280,8 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
   # default. function_f is passed as a variable, which gadget3 names the
   # component after the g3l_distribution_*() function that made it
   # (e.g. cdist_sumofsquares_<name>)
-  si <- names(d)[g3_data_type(names(d)) %in% "index"]
-  dists <- names(d)[g3_data_type(names(d)) %in% "catch"]
+  si <- names(d)[util_data_type(names(d)) %in% "index"]
+  dists <- names(d)[util_data_type(names(d)) %in% "catch"]
   unknown <- setdiff(names(m$likelihood_settings), c(dists, si))
   if (length(unknown) > 0) {
     stop("likelihood_settings: no catch distribution or survey index ",
@@ -298,7 +294,7 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
 
   # Catch distributions, fitted to the catch of their fleet or survey
   cdist <- function(name) {
-    fleet <- g3_data_source(name)
+    fleet <- util_data_source(name)
     catchers <- c(fleets, surveys)
     if (!fleet %in% names(catchers)) {
       stop(name, ": no fleet or survey ", fleet, " in data/model.R")
@@ -340,7 +336,7 @@ util_model_actions <- function(d, end_year, env = parent.frame()) {
 
 # Parameter table with the values of params (switch, value) where the
 # switches match
-g3_params_update <- function(template, params) {
+util_params_update <- function(template, params) {
   known <- intersect(params$switch, template$switch)
   i <- match(known, params$switch)
   template$value[match(known, template$switch)] <- as.list(params$value)[i]
@@ -361,7 +357,7 @@ util_model_build <- function(d, end_year, params = NULL,
   actions <- c(actions, list(g3a_report_detail(actions)))
   tmb_model <- g3_to_tmb(actions)
   tmb_param <- m$init_params(attr(tmb_model, "parameter_template"), m$stocks)
-  if (!is.null(params)) tmb_param <- g3_params_update(tmb_param, params)
+  if (!is.null(params)) tmb_param <- util_params_update(tmb_param, params)
   tmb_model <- g3_to_tmb(c(actions, list(g3l_bounds_penalty(tmb_param))))
   list(
     actions = actions,

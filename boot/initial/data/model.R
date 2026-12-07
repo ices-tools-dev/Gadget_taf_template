@@ -138,7 +138,7 @@ init_params <- function(template, stocks) {
     g3_init_val("*.init.scalar", 5e3, lower = 10, upper = 1e5) |>
     g3_init_val("*.init.#", 1, optimise = FALSE) |>
     g3_init_val("init.F", 0.3, lower = 0.01, upper = 1.5) |>
-    g3_init_val("recage", g3_min_age(stocks), optimise = FALSE) |>
+    g3_init_val("recage", util_min_age(stocks), optimise = FALSE) |>
     g3_init_val("*.M.#", 0.2, optimise = FALSE) |>
     g3_init_val("*.Linf", max(midlen), lower = 0.6 * max(midlen),
                 upper = 1.5 * max(midlen)) |>
@@ -165,9 +165,9 @@ init_params <- function(template, stocks) {
                   upper = max(midlen)) |>
       # Proportion mature at age in the initial numbers
       g3_init_val("*.mat_initial_alpha", 1, lower = 0.1, upper = 5) |>
-      g3_init_val("*.mat_initial_a50", mean(c(g3_min_age(stocks),
-                                              g3_max_age(stocks))),
-                  lower = g3_min_age(stocks), upper = g3_max_age(stocks))
+      g3_init_val("*.mat_initial_a50", mean(c(util_min_age(stocks),
+                                              util_max_age(stocks))),
+                  lower = util_min_age(stocks), upper = util_max_age(stocks))
   }
   p
 }

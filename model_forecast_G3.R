@@ -35,7 +35,7 @@ mkdir("model/forecast")
 
 data <- readRDS("data/g3_data.rds")
 params <- readRDS("model/assessment/params.rds")
-end_year <- g3_end_year(data)
+end_year <- util_end_year(data)
 
 # update according to assessment/forecast specifics
 base.yr <- end_year

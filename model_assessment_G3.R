@@ -25,7 +25,7 @@ cores <- if (.Platform$OS.type == "windows") 1 else
 # ====================================================================
 
 data <- readRDS("data/g3_data.rds")
-end_year <- g3_end_year(data)
+end_year <- util_end_year(data)
 
 # Optional starting values (switch, value), e.g. last year's estimates as
 # written to output/assessment/partab.csv. Without them the starting values

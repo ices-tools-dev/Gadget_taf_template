@@ -62,7 +62,7 @@ truth <- attr(om, "parameter_template") |>
   g3_init_val("fish.init.scalar", 500) |>
   g3_init_val("fish.init.#", 10) |>
   g3_init_val("init.F", 0.2) |>
-  g3_init_val("recage", g3_min_age(stocks)) |>
+  g3_init_val("recage", util_min_age(stocks)) |>
   g3_init_val("fish.M.#", 0.2) |>
   g3_init_val("fish.Linf", 95) |>
   g3_init_val("fish.K", 0.17) |>
@@ -103,7 +103,7 @@ yr <- as.integer(sub("-.*", "", time))
 st <- as.integer(sub(".*-", "", time))
 lower <- as.numeric(sub(":.*", "", dimnames(num[[1]])$length))
 len_group <- sprintf("[%g,%s)", lower, c(lower[-1], "Inf"))
-ages <- g3_min_age(stocks):g3_max_age(stocks)
+ages <- util_min_age(stocks):util_max_age(stocks)
 
 # Summed over the stocks: by length and time, and by length, age and time
 by_length <- function(x) {

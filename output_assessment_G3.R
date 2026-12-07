@@ -20,12 +20,12 @@ fit <- readRDS("model/assessment/fit.rds")
 retro_fit <- readRDS("model/assessment/retro_fit.rds")
 # Maturity ogive by length, for SSB in a model without a mature stock
 mat <- if (is.null(stocks$mat)) read.taf(taf.data.path("maturity.csv"))
-end_year <- g3_end_year(data)
+end_year <- util_end_year(data)
 
 # Rerun the fitted model for its detailed report
 model <- util_model_build(data, end_year)
 report <- function(params) {
-  p <- g3_params_update(model$tmb_param, params)
+  p <- util_params_update(model$tmb_param, params)
   p$value$report_detail <- 1
   attributes(model$r_model(p))
 }
@@ -57,7 +57,7 @@ tab.summary <- data.frame(
   Catch = summ$catch,
   Landings = landings$landings[match(summ$year, landings$year)]
 )
-names(tab.summary)[2] <- paste0("Recruitment (age ", g3_min_age(stocks), ")")
+names(tab.summary)[2] <- paste0("Recruitment (age ", util_min_age(stocks), ")")
 fbar_ages <- util_fbar_ages()
 names(tab.summary)[5] <- paste0("Fbar (", min(fbar_ages), "-",
                                 max(fbar_ages), ")")

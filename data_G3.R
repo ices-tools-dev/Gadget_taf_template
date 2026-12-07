@@ -41,7 +41,7 @@ g3_data <- lapply(g3_data, function(x) {
   x
 })
 
-type <- g3_data_type(names(g3_data))
+type <- util_data_type(names(g3_data))
 if (anyNA(type)) {
   stop("data sets not named <source>_<type>: ",
        paste(names(g3_data)[is.na(type)], collapse = ", "))
@@ -67,13 +67,13 @@ if (length(both) > 0) {
   stop("boot/data/model.R: ", paste(both, collapse = ", "),
        " both a fleet and a survey")
 }
-unknown <- setdiff(g3_data_source(names(g3_data)[type == "landings"]),
+unknown <- setdiff(util_data_source(names(g3_data)[type == "landings"]),
                    names(fleets))
 if (length(unknown) > 0) {
   stop("landings of ", paste(unknown, collapse = ", "),
        ", not a fleet in boot/data/model.R")
 }
-unknown <- setdiff(g3_data_source(names(g3_data)[type == "catch"]),
+unknown <- setdiff(util_data_source(names(g3_data)[type == "catch"]),
                    c(names(fleets), names(surveys)))
 if (length(unknown) > 0) {
   stop("no fleet or survey ", paste(unknown, collapse = ", "),
@@ -84,7 +84,7 @@ if (length(unknown) > 0) {
 landings <- names(g3_data)[type == "landings"]
 catch <- do.call(rbind, lapply(landings, function(n) {
   x <- aggregate(weight ~ year, g3_data[[n]], sum)
-  data.frame(fleet = g3_data_source(n), year = x$year,
+  data.frame(fleet = util_data_source(n), year = x$year,
              landings = x$weight / 1e3)
 }))
 si <- names(g3_data)[type == "index"]
