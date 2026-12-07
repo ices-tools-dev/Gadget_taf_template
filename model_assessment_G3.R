@@ -42,12 +42,24 @@ control <- list(maxit = maxit, reltol = reltol)
 # ====================================================================
 
 # The components are weighted in groups, one for each source (fleet or
-# survey) of the data: gadgetutils::g3_iterative_default_grouping()
+# survey) of the data (g3_iterative_default_grouping()), unless
+# likelihood_settings gives a data set another iter_group. Leave-one-out
+# leaves out the same groups
+grouping <- g3_iterative_default_grouping(model$tmb_param)
+for (name in names(likelihood_settings)) {
+  group <- likelihood_settings[[name]]$iter_group
+  # NB: The default leaves out components with a weight of 0
+  if (is.null(group) || !name %in% unlist(grouping)) next
+  grouping <- lapply(grouping, setdiff, name)
+  grouping[[group]] <- c(grouping[[group]], name)
+}
+grouping <- Filter(length, grouping)
 
 if (run_iterative) {
   params <- g3_iterative(
     "model/assessment", wgts = "iterative",
     model = model$tmb_model, params.in = model$tmb_param,
+    grouping = grouping,
     cv_floor = cv_floor,
     control = control, use_parscale = TRUE, mc.cores = cores
   )
@@ -84,7 +96,7 @@ saveRDS(retro_fit, "model/assessment/retro_fit.rds")
 if (run_leaveout) {
   leaveout_params <- g3_leaveout(
     "model/assessment", outdir = "leaveout", model = model$tmb_model,
-    params = params, grouping = g3_iterative_default_grouping(params),
+    params = params, grouping = grouping,
     control = control, mc.cores = cores
   )
   leaveout <- lapply(leaveout_params, function(p) g3_fit(model$r_model, p))

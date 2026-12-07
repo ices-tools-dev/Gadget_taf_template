@@ -134,7 +134,8 @@ Each survey index has a slope on the model abundance (log scale), the
 parameter `<index>.sibeta`: 1, a proportional index, or NaN for a slope fitted
 by regression. `init_params()` in `model.R` sets them. `likelihood_settings` in
 `model.R` can give a catch distribution or survey index another likelihood
-function, e.g. an age-length key compared within each length group.
+function, e.g. an age-length key compared within each length group, or
+another group in the iterative reweighting (`iter_group`).
 Commercial fleets use `g3a_predate_catchability_project()`: landings in data
 years, and in projection years a harvest rate by year (`hr.<year>`) times the
 fleet's share (gadget3's `<fleet>.quota.prop`). Recruitment in projection
@@ -160,7 +161,7 @@ Each CSV in `boot/data/g3_data` is one data set, named after the file
 `<source>_<type>.csv`, where the source is a fleet or survey of the model.
 These are the names `gadgetutils::g3_iterative_default_grouping()` expects:
 the iterative reweighting weights the likelihood components of each source
-together.
+together, unless `likelihood_settings` gives a data set another `iter_group`.
 
 | File | Columns | Used as |
 |---|---|---|
@@ -201,7 +202,7 @@ flowchart TD
 ```
 
 - **Fit**: `gadgetutils::g3_iterative()` (iterative reweighting, with the
-  likelihood components grouped by source) or, with
+  likelihood components grouped by source, or by `iter_group`) or, with
   `run_iterative <- FALSE`, a single `g3_optim()` with the weights in the
   parameters. The script prints the largest gradient as a convergence check.
 - **Diagnostics**: analytical retrospective (`g3_retro()`, 5 years);

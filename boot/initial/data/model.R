@@ -115,6 +115,12 @@ survey_settings <- list(
 #
 #   To compare an age-length key's ages within each length group:
 #     g3l_distribution_sumofsquares(over = c("area", "length"))
+# - iter_group: the group the data set is weighted in by the iterative
+#   reweighting, and left out with in leave-one-out. By default its source
+#   (gadgetutils::g3_iterative_default_grouping()), e.g. surv for surv_matp
+#
+#   To weight the survey's maturity data on its own:
+#     surv_matp = list(iter_group = "surv_matp")
 likelihood_settings <- list(
   surv_aldist = list()
 )
