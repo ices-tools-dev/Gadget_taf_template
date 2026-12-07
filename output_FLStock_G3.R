@@ -33,14 +33,34 @@ stock <- FLStock(catch.n = catch.n, catch.wt = catch.wt,
                  mat = flq("maturity", ""),
                  harvest = flq("fatage", "f"))
 
-# Natural mortality by age from the model parameters (<stock>.M.<age>; where
-# stocks share an age, that of the first stock)
+model_def <- util_model_def(environment())
+
 params <- readRDS("model/assessment/params.rds")
 ages <- dimnames(stock)$age
-m_par <- params[grepl("\\.M\\.[0-9]+$", params$switch), ]
-m_age <- sub(".*\\.M\\.", "", m_par$switch)
-m <- vapply(ages, function(a) m_par$value[[match(a, m_age)]][1], numeric(1))
-m(stock)[] <- m
+
+# Natural mortality by age from the model parameters. An FLStock has one M by
+# age, so only an M shared by the stocks can be reproduced: by age (the
+# default, <species>.M.<age>) or a single value (<species>.M)
+m_forms <- list(
+  by_age = g3_parameterized("M", by_stock = stocks, by_age = TRUE),
+  single = g3_parameterized("M", by_stock = stocks)
+)
+m_form <- unique(vapply(model_def$stock_settings, function(x) {
+  c(names(Filter(function(f) identical(f, x$M), m_forms)), NA)[[1]]
+}, character(1), USE.NAMES = FALSE))
+
+if (identical(m_form, "single")) {
+  m_switch <- paste0(gadget3:::stock_common_part(stocks), ".M")
+} else if (identical(m_form, "by_age")) {
+  m_switch <- paste0(gadget3:::stock_common_part(stocks), ".M.", ages)
+} else {
+  stop("M in stock_settings can't be reproduced in an FLStock: it should be ",
+       "shared by the stocks, either g3_parameterized(\"M\", by_stock = ",
+       "stocks, by_age = TRUE) or g3_parameterized(\"M\", by_stock = stocks)")
+}
+m(stock)[] <- vapply(rep_len(m_switch, length(ages)), function(s) {
+  params$value[[match(s, params$switch)]]
+}, numeric(1))
 units(m(stock)) <- "m"
 harvest.spwn(stock)[] <- 0
 m.spwn(stock)[] <- 0
@@ -49,7 +69,7 @@ catch(stock) <- computeCatch(stock)
 landings(stock) <- computeLandings(stock)
 discards(stock) <- computeDiscards(stock)
 stock(stock) <- computeStock(stock)
-range(stock)[c("minfbar", "maxfbar")] <- range(fbar_ages)
+range(stock)[c("minfbar", "maxfbar")] <- range(util_fbar_ages())
 range(stock)["plusgroup"] <- g3_max_age(stocks)
 
 stock@name <- stock_code

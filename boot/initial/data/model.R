@@ -48,11 +48,23 @@ stocks <- list(
 #     g3s_age(1L, 12L)
 # )
 
-# Maximum number of length groups a fish can grow in a time step
-mlgg <- 5
-
-# Ages over which F is averaged (Fbar)
-fbar_ages <- 4:8
+# Settings for the stocks. An unnamed entry applies to every stock; an entry
+# named after a stock (its name in stocks) adds to it or overrides it:
+# - mlgg: maximum number of length groups a fish can grow in a time step
+# - fbar_ages: ages over which F is averaged (Fbar). Fbar is of the whole
+#   model, so give it once, or the same for every stock
+# - M: natural mortality, a gadget3 formula
+#   By default by age, shared by the stocks:
+#     g3_parameterized("M", by_stock = stocks, by_age = TRUE)
+#
+#   For a separate M by age for the mature stock:
+#     mat = list(M = g3_parameterized("M", by_stock = TRUE, by_age = TRUE))
+#   The FLStock output (output_FLStock_G3.R) has one M by age, so only works
+#   with M shared by the stocks: the default, or a single value with
+#     g3_parameterized("M", by_stock = stocks)
+stock_settings <- list(
+  list(mlgg = 5, fbar_ages = 4:8)
+)
 
 # Fleets and surveys ######################################################
 

@@ -115,7 +115,9 @@ that calls it.
   indices.
 - `util_stock_actions()`: the stocks' actions (initial numbers, recruitment,
   growth, maturation, natural mortality and ageing), used by
-  `util_model_actions()` and to simulate the example data.
+  `util_model_actions()` and to simulate the example data. `stock_settings`
+  in `model.R` sets the growth limit, the Fbar ages and natural mortality, for
+  every stock or for one stock.
 - `util_model_atage()`, `util_model_summary()`: numbers, weights, maturity,
   catch and F at age, and the yearly recruitment, SSB, total biomass, catch
   and Fbar, from the model's detailed report, summed over the stocks. The

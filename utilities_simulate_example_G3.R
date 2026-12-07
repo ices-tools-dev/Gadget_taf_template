@@ -34,8 +34,7 @@ actions <- c(
     m,
     rec = g3_parameterized("rec", by_stock = stocks, by_year = TRUE,
                            scale = g3_parameterized("rec.scalar",
-                                                    by_stock = stocks)),
-    M = g3_parameterized("M", by_stock = stocks, by_age = TRUE)
+                                                    by_stock = stocks))
   ),
   lapply(names(fleets), function(f) g3a_predate(
     fleets[[f]], stocks, suitabilities = selection,

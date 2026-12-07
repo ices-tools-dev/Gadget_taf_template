@@ -20,7 +20,7 @@ info <- as.list(read.taf(taf.data.path("stock_info.csv")))
 refpts <- read.taf(taf.data.path("reference_points.csv"))
 
 info$RecruitmentAge <- g3_min_age(stocks)
-info$Fage <- paste(range(fbar_ages), collapse = "-")
+info$Fage <- paste(range(util_fbar_ages()), collapse = "-")
 info$Blim <- refpts$Blim
 info$Bpa <- refpts$Bpa
 info$MSYBtrigger <- refpts$MSYBtrigger

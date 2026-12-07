@@ -31,8 +31,8 @@ g3_max_age <- function(stocks) {
 # The model definitions of data/model.R, as sourced into env (the script that
 # calls util_model_build())
 util_model_def <- function(env) {
-  vars <- c("start_year", "step_lengths", "project_years", "mlgg",
-            "fbar_ages", "stocks", "fleets", "fleet_settings", "surveys",
+  vars <- c("start_year", "step_lengths", "project_years", "stocks",
+            "stock_settings", "fleets", "fleet_settings", "surveys",
             "survey_settings", "likelihood_settings", "init_params")
   missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
   if (length(missing) > 0) {
@@ -62,7 +62,42 @@ util_model_def <- function(env) {
            " in data/model.R")
     }
   }
+
+  # The settings of each of items, by name: the defaults, then the unnamed
+  # entries of settings (for every item), then the item's own entry
+  fill_settings <- function(settings, items, defaults) {
+    s_names <- names(settings) %||% rep("", length(settings))
+    sapply(names(items), function(n) {
+      Reduce(utils::modifyList, c(list(defaults), settings[s_names == ""],
+                                  settings[s_names == n]))
+    }, simplify = FALSE)
+  }
+
+  m$stock_settings <- fill_settings(
+    m$stock_settings, m$stocks,
+    defaults = list(
+      # By age, shared by the stocks (a parameter table by age given the
+      # stocks as by_stock covers all their ages, by_stock = "species" would
+      # only cover the first stock's)
+      M = g3_parameterized("M", by_stock = m$stocks, by_age = TRUE)
+    )
+  )
   m
+}
+
+# Ages over which F is averaged (Fbar), from stock_settings. Fbar is of the
+# whole model, so the stocks that give fbar_ages must agree
+#
+# env: where data/model.R was sourced; by default the caller
+util_fbar_ages <- function(env = parent.frame()) {
+  stock_settings <- util_model_def(env)$stock_settings
+  fbar_ages <- unique(lapply(stock_settings, function(x) x$fbar_ages))
+  fbar_ages <- Filter(Negate(is.null), fbar_ages)
+  if (length(fbar_ages) != 1) {
+    stop("stock_settings: fbar_ages should be given once, ",
+         "or the same for every stock")
+  }
+  fbar_ages[[1]]
 }
 
 # Data sets are named <source>_<type>. The type of each data set: "landings",
@@ -89,8 +124,7 @@ g3_end_year <- function(d) {
 #
 # m: the model definitions (util_model_def())
 # rec: recruitment by year
-# M: natural mortality
-util_stock_actions <- function(m, rec, M) {
+util_stock_actions <- function(m, rec) {
   stocks <- m$stocks
   # The actions of each stock depend on its name in the stocks list:
   # - "imm": recruits, and matures and ages into the mature stock;
@@ -98,6 +132,7 @@ util_stock_actions <- function(m, rec, M) {
   # - any other: a stock of the whole species, which recruits.
   lapply(names(stocks), function(role) {
     stock <- stocks[[role]]
+    settings <- m$stock_settings[[role]]
     mature_into <- if (role == "imm") stocks["mat"] else list()
 
     init_mature_prop <- g3a_mature_constant(
@@ -112,7 +147,7 @@ util_stock_actions <- function(m, rec, M) {
           scalar = g3_parameterized("init.scalar", by_stock = stocks),
           init = g3_parameterized("init", value = 1, by_stock = stocks,
                                   by_age = TRUE),
-          M = M,
+          M = settings$M %||% stop("stock_settings: no M for stock ", role),
           proportion_f = if (role == "imm") {
             gadget3:::f_substitute(quote(1 - p), list(p = init_mature_prop))
           } else if (role == "mat") {
@@ -132,14 +167,17 @@ util_stock_actions <- function(m, rec, M) {
       ),
       list(g3a_growmature(
         stock,
-        g3a_grow_impl_bbinom(maxlengthgroupgrowth = m$mlgg,
-                             by_stock = stocks),
+        g3a_grow_impl_bbinom(
+          maxlengthgroupgrowth = settings$mlgg %||%
+            stop("stock_settings: no mlgg for stock ", role),
+          by_stock = stocks
+        ),
         maturity_f = if (length(mature_into) > 0) {
           g3a_mature_continuous(by_stock = stocks)
         } else ~0,
         output_stocks = mature_into
       ),
-      g3a_naturalmortality(stock, g3a_naturalmortality_exp(M)),
+      g3a_naturalmortality(stock, g3a_naturalmortality_exp(settings$M)),
       g3a_age(stock, output_stocks = mature_into)
     ))
   })
@@ -222,13 +260,7 @@ util_surveys_actions <- function(m, d) {
 # d: list of data frames from data/g3_data.rds
 # end_year: last data year
 # env: where data/model.R was sourced; by default the caller
-# M: natural mortality, used by the stocks and their initial numbers. By
-#   default by age, shared by the stocks (a parameter table by age given the
-#   stocks as by_stock covers all their ages, where by_stock = "species" would
-#   only cover the first stock's)
-util_model_actions <- function(d, end_year, env = parent.frame(),
-                               M = g3_parameterized("M", by_stock = stocks,
-                                                    by_age = TRUE)) {
+util_model_actions <- function(d, end_year, env = parent.frame()) {
   m <- util_model_def(env)
   stocks <- m$stocks
   fleets <- m$fleets
@@ -299,7 +331,7 @@ util_model_actions <- function(d, end_year, env = parent.frame(),
 
   c(
     list(g3a_time(m$start_year, end_year, step_lengths = m$step_lengths)),
-    util_stock_actions(m, rec, M),
+    util_stock_actions(m, rec),
     util_fleets_actions(m, d, proj_years),
     util_surveys_actions(m, d),
     likelihood_actions
@@ -449,7 +481,7 @@ util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
 # Fbar over the Fbar ages of the model definitions
 util_model_summary <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
-  fbar_ages <- util_model_def(env)$fbar_ages
+  fbar_ages <- util_fbar_ages(env)
   a <- util_model_atage(r, mat_l50, mat_alpha, env)
   data.frame(
     row.names = NULL,

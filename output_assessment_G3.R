@@ -56,6 +56,7 @@ tab.summary <- data.frame(
   Landings = landings$landings[match(summ$year, landings$year)]
 )
 names(tab.summary)[2] <- paste0("Recruitment (age ", g3_min_age(stocks), ")")
+fbar_ages <- util_fbar_ages()
 names(tab.summary)[5] <- paste0("Fbar (", min(fbar_ages), "-",
                                 max(fbar_ages), ")")
 
