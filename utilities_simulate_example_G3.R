@@ -20,37 +20,42 @@ end_year <- 2025
 years <- start_year:end_year
 out_dir <- "boot/initial/data/g3_data"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+unlink(dir(out_dir, pattern = "\\.csv$", full.names = TRUE))
 
-# Operating model: the stock of model.R, fished by its commercial fleet at a
-# known harvest rate, and its survey, which removes (almost) nothing
-stock <- stocks$fish
+# Operating model: the stocks of model.R, with the model's own stock dynamics
+# (util_stock_actions()), fished by its commercial fleets at known harvest
+# rates, and its survey, which removes (almost) nothing
+m <- util_model_def(environment())
 survey_step <- 1L  # the step the survey samples in
-actions <- list(
-  g3a_time(start_year, end_year, step_lengths = step_lengths),
-  g3a_initialconditions_normalcv(
-    stock, run_f = quote(cur_time == 0L && age > stock__minage)
+selection <- g3_suitability_exponentiall50(by_stock = stocks)
+actions <- c(
+  list(g3a_time(start_year, end_year, step_lengths = step_lengths)),
+  util_stock_actions(
+    m,
+    rec = g3_parameterized("rec", by_stock = stocks, by_year = TRUE,
+                           scale = g3_parameterized("rec.scalar",
+                                                    by_stock = stocks)),
+    M = g3_parameterized("M", by_stock = stocks, by_age = TRUE)
   ),
-  g3a_renewal_normalcv(stock, run_step = 1),
-  g3a_growmature(stock, g3a_grow_impl_bbinom(maxlengthgroupgrowth = mlgg)),
-  g3a_naturalmortality(stock),
-  g3a_age(stock),
-  g3a_predate(
-    fleets$comm, list(stock), suitabilities = g3_suitability_exponentiall50(),
+  lapply(names(fleets), function(f) g3a_predate(
+    fleets[[f]], stocks, suitabilities = selection,
     catchability_f = g3a_predate_catchability_linearfleet(
       g3_parameterized("hr", by_year = TRUE, by_predator = TRUE)
     )
-  ),
-  g3a_predate(
-    surveys$surv, list(stock), suitabilities = g3_suitability_exponentiall50(),
+  )),
+  list(g3a_predate(
+    surveys$surv, stocks, suitabilities = selection,
     catchability_f = g3a_predate_catchability_linearfleet(1e-6),
     run_f = bquote(cur_step == .(survey_step))
-  )
+  ))
 )
 om <- g3_to_r(c(actions, list(g3a_report_detail(actions))))
 
-# Harvest rate: development to a peak in the late 2000s, then a reduction
+# Harvest rate: development to a peak in the late 2000s, then a reduction.
+# The longline fleet's share grows from a fifth to a half
 hr <- c(seq(0.15, 0.5, length.out = 14), seq(0.5, 0.2, length.out = 10),
         rep(0.2, length(years) - 24))
+lln_share <- seq(0.2, 0.5, length.out = length(years))
 rec <- exp(stats::rnorm(length(years), 0, 0.6) - 0.6^2 / 2)
 truth <- attr(om, "parameter_template") |>
   g3_init_val("fish.rec.scalar", 500) |>
@@ -67,79 +72,121 @@ truth <- attr(om, "parameter_template") |>
   g3_init_val("fish.bbin", 20) |>
   g3_init_val("fish.walpha", 1e-5) |>
   g3_init_val("fish.wbeta", 3) |>
-  g3_init_val("fish.comm.alpha", 0.25) |>
-  g3_init_val("fish.comm.l50", 55) |>
+  # Maturation by length, and the proportion mature at age initially
+  g3_init_val("fish.mat.alpha", 0.2) |>
+  g3_init_val("fish.mat.l50", 55) |>
+  g3_init_val("fish.mat_initial_alpha", 1.5) |>
+  g3_init_val("fish.mat_initial_a50", 5) |>
+  g3_init_val("fish.bmt.alpha", 0.25) |>
+  g3_init_val("fish.bmt.l50", 55) |>
+  g3_init_val("fish.lln.alpha", 0.2) |>
+  g3_init_val("fish.lln.l50", 70) |>
   g3_init_val("fish.surv.alpha", 0.3) |>
   g3_init_val("fish.surv.l50", 25) |>
-  g3_init_val("comm.hr.#", hr) |>
+  g3_init_val("bmt.hr.#", hr * (1 - lln_share)) |>
+  g3_init_val("lln.hr.#", hr * lln_share) |>
   g3_init_val("report_detail", 1)
 r <- attributes(om(truth))
 
-num <- r$dstart_fish__num            # length, area, age, time
-wgt <- r$dstart_fish__wgt
-time <- dimnames(num)$time
+# By stock: numbers and weight at the start of each step (length, area, age,
+# time), and the numbers caught by a fleet
+st_names <- vapply(stocks, function(s) s$name, character(1))
+num <- lapply(st_names, function(s) r[[paste0("dstart_", s, "__num")]])
+wgt <- lapply(st_names, function(s) r[[paste0("dstart_", s, "__wgt")]])
+caught_num <- function(fleet) {
+  lapply(names(st_names), function(i) {
+    w <- r[[paste0("detail_", st_names[[i]], "_", fleet, "__cons")]]
+    w / ifelse(wgt[[i]] > 0, wgt[[i]], 1)
+  }) |> stats::setNames(names(st_names))
+}
+time <- dimnames(num[[1]])$time
 yr <- as.integer(sub("-.*", "", time))
 st <- as.integer(sub(".*-", "", time))
-lower <- as.numeric(sub(":.*", "", dimnames(num)$length))
+lower <- as.numeric(sub(":.*", "", dimnames(num[[1]])$length))
 len_group <- sprintf("[%g,%s)", lower, c(lower[-1], "Inf"))
+ages <- g3_min_age(stocks):g3_max_age(stocks)
 
-caught_num <- function(fleet) {
-  w <- r[[paste0("detail_fish_", fleet, "__cons")]]
-  w / ifelse(wgt > 0, wgt, 1)
+# Summed over the stocks: by length and time, and by length, age and time
+by_length <- function(x) {
+  Reduce(`+`, lapply(x, function(a) apply(a, c("length", "time"), sum)))
 }
-c_comm <- caught_num("comm")
-c_surv <- caught_num("surv")
+by_length_age <- function(x) {
+  out <- array(0, c(length(lower), length(ages), length(time)))
+  for (a in x) {
+    i <- match(as.integer(sub("^age", "", dimnames(a)$age)), ages)
+    out[, i, ] <- out[, i, ] + a[, 1, , ]
+  }
+  out
+}
 
 # Landings (kg) by year and step
-landings_comm <- data.frame(
-  year = yr, step = st,
-  weight = round(apply(r$detail_fish_comm__cons, "time", sum))
-)
+for (f in names(fleets)) {
+  cons <- Reduce(`+`, lapply(st_names, function(s) {
+    apply(r[[paste0("detail_", s, "_", f, "__cons")]], "time", sum)
+  }))
+  write.csv(data.frame(year = yr, step = st, weight = round(cons)),
+            file.path(out_dir, paste0(f, "_landings.csv")), row.names = FALSE)
+}
 
 # Length distributions: multinomial samples from the catch in numbers
 sample_ldist <- function(cn, n, steps) {
+  cl <- by_length(cn)
   do.call(rbind, lapply(which(st %in% steps), function(t) {
-    p <- rowSums(cn[, 1, , t])
+    p <- cl[, t]
     data.frame(year = yr[t], step = st[t], length = len_group,
                number = as.vector(stats::rmultinom(1, n, p / sum(p))))
   }))
 }
-ldist_comm <- sample_ldist(c_comm, 1500, 1:2)
-ldist_surv <- sample_ldist(c_surv, 1000, survey_step)
+for (f in names(fleets)) {
+  write.csv(sample_ldist(caught_num(f), 1000, 1:2),
+            file.path(out_dir, paste0(f, "_ldist.csv")), row.names = FALSE)
+}
+c_surv <- caught_num("surv")
+write.csv(sample_ldist(c_surv, 1000, survey_step),
+          file.path(out_dir, "surv_ldist.csv"), row.names = FALSE)
 
 # Age-length key from the survey: 400 aged fish a year
+cla_surv <- by_length_age(c_surv)
 aldist_surv <- do.call(rbind, lapply(which(st == survey_step), function(t) {
-  p <- c_surv[, 1, , t]
+  p <- cla_surv[, , t]
   x <- matrix(stats::rmultinom(1, 400, p / sum(p)), nrow(p))
   data.frame(year = yr[t], step = st[t],
-             age = rep(g3_min_age(stocks):g3_max_age(stocks), each = nrow(p)),
+             age = rep(ages, each = nrow(p)),
              length = rep(len_group, ncol(p)), number = as.vector(x))
 }))
 aldist_surv <- aldist_surv[aldist_surv$number > 0, ]
+write.csv(aldist_surv, file.path(out_dir, "surv_aldist.csv"), row.names = FALSE)
+
+# Maturity by length from the survey: 500 fish a year, immature or mature
+cls_surv <- lapply(c_surv, function(a) apply(a, c("length", "time"), sum))
+matp_surv <- do.call(rbind, lapply(which(st == survey_step), function(t) {
+  p <- vapply(cls_surv, function(x) x[, t], numeric(length(lower)))
+  data.frame(year = yr[t], step = st[t],
+             stock = rep(st_names, each = nrow(p)),
+             length = rep(len_group, ncol(p)),
+             number = as.vector(stats::rmultinom(1, 500, p / sum(p))))
+}))
+write.csv(matp_surv, file.path(out_dir, "surv_matp.csv"), row.names = FALSE)
 
 # Survey indices by length group, in thousands, lognormal error with CV 0.25.
 # The numbers are those at the end of the survey step (the start of the next),
 # where the model's likelihood compares them
-si_groups <- list(c(10, 30), c(30, 50), c(50, Inf))
-for (g in si_groups) {
-  in_group <- lower >= g[1] & lower < g[2]
+nl <- by_length(num)
+si_breaks <- c(10, 30, 50, Inf)
+for (g in seq_len(length(si_breaks) - 1)) {
+  in_group <- lower >= si_breaks[g] & lower < si_breaks[g + 1]
   t <- which(st == survey_step)
-  n <- apply(num[in_group, 1, , t + 1, drop = FALSE], 4, sum)
+  n <- colSums(nl[in_group, t + 1, drop = FALSE])
   si <- data.frame(year = yr[t], step = st[t],
-                   length = sprintf("[%g,%g)", g[1], g[2]),
+                   length = sprintf("[%g,%g)", si_breaks[g], si_breaks[g + 1]),
                    number = signif(1e-3 * n * exp(stats::rnorm(length(t), 0, 0.25) -
                                                     0.25^2 / 2), 4))
-  write.csv(si, file.path(out_dir, sprintf("surv_len%gSI.csv", g[1])),
+  write.csv(si, file.path(out_dir, sprintf("surv_len%gSI.csv", si_breaks[g])),
             row.names = FALSE)
 }
 
-write.csv(landings_comm, file.path(out_dir, "comm_landings.csv"), row.names = FALSE)
-write.csv(ldist_comm, file.path(out_dir, "comm_ldist.csv"), row.names = FALSE)
-write.csv(ldist_surv, file.path(out_dir, "surv_ldist.csv"), row.names = FALSE)
-write.csv(aldist_surv, file.path(out_dir, "surv_aldist.csv"), row.names = FALSE)
-
-# Maturity ogive by length, for SSB
-mat <- data.frame(mat_l50 = 50, mat_alpha = 0.25)
+# Maturity ogive by length, for SSB in a single stock model
+mat <- data.frame(mat_l50 = 55, mat_alpha = 0.2)
 write.csv(mat, "boot/initial/data/maturity.csv", row.names = FALSE)
 
 # The simulated stock: recruitment, SSB, total biomass, catch and Fbar

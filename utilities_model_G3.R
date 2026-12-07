@@ -5,10 +5,10 @@
 # Scripts source("data/model.R") before calling util_model_build(), which reads
 # the definitions from the calling script. The model is code, not a
 # configuration file: edit the functions below to describe how the stocks and
-# fleets are modelled. The example is a single
-# stock with half-year steps, one commercial fleet (landings data) and one
-# survey fleet, fitted to length distributions, age-length keys and
-# length-group survey indices.
+# fleets are modelled. The example has immature
+# and mature stocks with half-year steps, two commercial fleets (landings
+# data) and one survey fleet, fitted to length distributions, an age-length
+# key, maturity by length and length-group survey indices.
 #
 # Commercial fleets have <fleet>_landings data; surveys take a nominal catch
 # where they have catch distributions. Data sets are named <source>_<type>
@@ -84,7 +84,8 @@ g3_end_year <- function(d) {
 }
 
 # Actions of the stocks: initial numbers, recruitment, growth, maturation,
-# natural mortality and ageing
+# natural mortality and ageing. The example data are simulated with these
+# (utilities_simulate_example_G3.R)
 #
 # m: the model definitions (util_model_def())
 # rec: recruitment by year

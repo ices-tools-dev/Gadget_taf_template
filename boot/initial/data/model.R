@@ -23,28 +23,29 @@ area <- c(area = 1L)
 
 # Stocks ##################################################################
 
-# Choose one of the two structures below (the example uses the single stock),
-# and delete the other. The species is the first name part of each stock.
-
-# A single stock of the species, with maturity by length from
-# boot/data/maturity.csv
-stocks <- list(
-  fish = g3_stock(c(species = "fish"), seq(10, 100, 4)) |>  # length groups (cm)
-    g3s_livesonareas(area) |>
-    g3s_age(1L, 12L)
-)
+# Choose one of the two structures below (the example uses immature and mature
+# stocks), and delete the other. The species is the first name part of each
+# stock.
 
 # A 2 stock model, with immature/mature stocks.
 # Immatures mature into matures, and SSB is the entire mature stock.
+stocks <- list(
+  imm = g3_stock(c(species = "fish", maturity = "imm"),
+                 seq(10, 100, 4)) |>  # length groups (cm)
+    g3s_livesonareas(area) |>
+    g3s_age(1L, 10L),
+  mat = g3_stock(c(species = "fish", maturity = "mat"),
+                 seq(10, 100, 4)) |>
+    g3s_livesonareas(area) |>
+    g3s_age(3L, 12L)
+)
+
+# A single stock of the species, with maturity by length from
+# boot/data/maturity.csv
 # stocks <- list(
-#   imm = g3_stock(c(species = "fish", maturity = "imm"),
-#                  seq(10, 100, 4)) |>
+#   fish = g3_stock(c(species = "fish"), seq(10, 100, 4)) |>
 #     g3s_livesonareas(area) |>
-#     g3s_age(1L, 10L),
-#   mat = g3_stock(c(species = "fish", maturity = "mat"),
-#                  seq(10, 100, 4)) |>
-#     g3s_livesonareas(area) |>
-#     g3s_age(3L, 12L)
+#     g3s_age(1L, 12L)
 # )
 
 # Maximum number of length groups a fish can grow in a time step
@@ -58,7 +59,8 @@ fbar_ages <- 4:8
 # Commercial fleets, each with its landings in
 # boot/data/g3_data/<fleet>_landings.csv
 fleets <- list(
-  comm = g3_fleet("comm") |> g3s_livesonareas(area)
+  bmt = g3_fleet("bmt") |> g3s_livesonareas(area),  # bottom trawl
+  lln = g3_fleet("lln") |> g3s_livesonareas(area)   # longline
 )
 
 # Surveys. A survey takes a nominal 1 kg in the years and steps of its catch
@@ -75,13 +77,14 @@ surveys <- list(
 #
 #   To share another fleet's parameters, give that fleet as by_predator:
 #     g3_suitability_exponentiall50(by_stock = stocks,
-#                                   by_predator = list(fleets$comm))
+#                                   by_predator = list(fleets$bmt))
 #   To use a dome suitability:
 #     g3_suitability_andersenfleet(
 #       by_stock = stocks,
 #       p5 = max(unlist(lapply(stocks, g3_stock_def, "maxmidlen"))))
 fleet_settings <- list(
-  comm = list()
+  bmt = list(),
+  lln = list()
 )
 survey_settings <- list(
   surv = list()

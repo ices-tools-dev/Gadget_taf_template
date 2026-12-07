@@ -108,9 +108,14 @@ that calls it.
 `utilities_model_G3.R` describes how the stocks and fleets are modelled:
 
 - `util_model_actions()`: stock, fleet and likelihood actions for the model
-  definitions in `data/model.R`. The example is a single stock with half-year
-  steps, a commercial fleet with landings data, and a survey fitted to length
-  distributions, an age-length key and three length-group indices.
+  definitions in `data/model.R`. The example has immature and mature stocks
+  with half-year steps, two commercial fleets (bottom trawl and longline) with
+  landings data and length distributions, and a survey fitted to a length
+  distribution, an age-length key, maturity by length and three length-group
+  indices.
+- `util_stock_actions()`: the stocks' actions (initial numbers, recruitment,
+  growth, maturation, natural mortality and ageing), used by
+  `util_model_actions()` and to simulate the example data.
 - `util_model_atage()`, `util_model_summary()`: numbers, weights, maturity,
   catch and F at age, and the yearly recruitment, SSB, total biomass, catch
   and Fbar, from the model's detailed report, summed over the stocks. The
@@ -282,10 +287,12 @@ writes the stock summary, retrospective and input plots and rounded tables.
 ## Example
 
 `utilities_simulate_example_G3.R` made the example data, but is not part of
-the assessment. It runs the model definitions of
-`boot/initial/data/model.R` with known parameters and a known harvest rate. The data are sampled from that model run:
-- multinomial length and age-length samples;
+the assessment. It runs the stocks of `boot/initial/data/model.R`, with the
+model's own stock actions (`util_stock_actions()`), known parameters and known
+harvest rates for each fleet. The data are sampled from that model run:
+- multinomial length, age-length and maturity-by-length samples;
 - length-group survey indices with lognormal error (CV 0.25).
 
-The fit recovers the simulated stock: SSB and Fbar within 6% of the truth up
-to 2020, and within 20% in the last years, where the data say least.
+The fit recovers the simulated stock: SSB within 3% and Fbar within 4% of
+the truth up to 2020, and within 3% and 6% in the last years, where the data
+say least.
