@@ -1,0 +1,12 @@
+                                                                     .id group
+                                                               bmt_ldist   bmt
+                                                               lln_ldist   lln
+ surv_len30SI.surv_len10SI.surv_len50SI.surv_aldist.surv_matp.surv_ldist  surv
+  bmt_ldist  lln_ldist surv_aldist surv_ldist surv_len10SI surv_len30SI
+ 0.04694016 0.25649817    0.262274 0.07001144    6.5186919      2.67465
+ 0.07932034 0.05397697   0.2246213 0.09142387    2.4873094     1.773886
+ 0.20600819 4.07481076   0.1115825   0.062933    0.6198034     1.150042
+ surv_len50SI  surv_matp
+     1.824193  0.1396193
+     1.584093 0.18966099
+      1.38221 0.08980062

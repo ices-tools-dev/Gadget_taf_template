@@ -1,0 +1,12 @@
+     type nyears_peeled method maxiter reltol optim_complete fn_calls gd_calls
+ g3.retro             1   BFGS    2000  1e-10              1      439       53
+ g3.retro             2   BFGS    2000  1e-10              1      432       52
+ g3.retro             3   BFGS    2000  1e-10              1      480       51
+ g3.retro             4   BFGS    2000  1e-10              1      436       48
+ g3.retro             5   BFGS    2000  1e-10              1      432       50
+ convergence    score wallclock_s return_complete comment
+        TRUE 4579.025       8.879               1        
+        TRUE 4422.506       8.582               1        
+        TRUE 4227.094       8.979               1        
+        TRUE 4101.103       8.088               1        
+        TRUE  3925.67       5.758               1        

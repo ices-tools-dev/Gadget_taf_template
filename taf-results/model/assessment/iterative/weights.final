@@ -1,0 +1,9 @@
+                                        comp      weight
+ adist_surveyindices_log_surv_len10SI_weight    50.01586
+ adist_surveyindices_log_surv_len30SI_weight    26.95553
+ adist_surveyindices_log_surv_len50SI_weight    22.42784
+         cdist_sumofsquares_bmt_ldist_weight 22390.20788
+         cdist_sumofsquares_lln_ldist_weight 19286.00334
+       cdist_sumofsquares_surv_aldist_weight 20352.64518
+        cdist_sumofsquares_surv_ldist_weight  9947.08728
+         cdist_sumofsquares_surv_matp_weight  9732.67232

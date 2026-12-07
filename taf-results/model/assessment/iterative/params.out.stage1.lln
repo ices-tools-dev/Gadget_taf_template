@@ -1,0 +1,206 @@
+                                      switch type         value optimise random
+                                 retro_years    .             0        0      0
+                                   fish.Linf    .   97.04914456        1      0
+                                      fish.K    .    0.15645271        1      0
+                                     fish.t0    .   -0.74276218        1      0
+                                  fish.lencv    .           0.1        0      0
+                            fish.init.scalar    .  5402.5357516        1      0
+                                 fish.init.1    .             1        0      0
+                                 fish.init.2    .             1        0      0
+                                 fish.init.3    .             1        0      0
+                                 fish.init.4    .             1        0      0
+                                 fish.init.5    .             1        0      0
+                                 fish.init.6    .             1        0      0
+                                 fish.init.7    .             1        0      0
+                                 fish.init.8    .             1        0      0
+                                 fish.init.9    .             1        0      0
+                                fish.init.10    .             1        0      0
+                                fish.init.11    .             1        0      0
+                                fish.init.12    .             1        0      0
+                                    fish.M.1    .           0.2        0      0
+                                    fish.M.2    .           0.2        0      0
+                                    fish.M.3    .           0.2        0      0
+                                    fish.M.4    .           0.2        0      0
+                                    fish.M.5    .           0.2        0      0
+                                    fish.M.6    .           0.2        0      0
+                                    fish.M.7    .           0.2        0      0
+                                    fish.M.8    .           0.2        0      0
+                                    fish.M.9    .           0.2        0      0
+                                   fish.M.10    .           0.2        0      0
+                                   fish.M.11    .           0.2        0      0
+                                   fish.M.12    .           0.2        0      0
+                                      init.F    .    0.21429419        1      0
+                                      recage    .             1        0      0
+                      fish.mat_initial_alpha    .    0.85353444        1      0
+                        fish.mat_initial_a50    .    3.40054536        1      0
+                                 fish.walpha    .       0.00001        0      0
+                                  fish.wbeta    .             3        0      0
+ adist_surveyindices_log_surv_len10SI_weight    .    0.12818349        0      0
+                         surv_len10SI.sibeta    .             1        0      0
+ adist_surveyindices_log_surv_len30SI_weight    .    0.20127831        0      0
+                         surv_len30SI.sibeta    .             1        0      0
+ adist_surveyindices_log_surv_len50SI_weight    .    0.30711961        0      0
+                         surv_len50SI.sibeta    .             1        0      0
+                               report_detail    .             1        0      0
+                              fish.bmt.alpha    .    0.28759128        1      0
+                                fish.bmt.l50    .   55.11932428        1      0
+                              fish.lln.alpha    .    0.19886433        1      0
+                                fish.lln.l50    .   70.41527993        1      0
+                             fish.surv.alpha    .    0.08181282        1      0
+                               fish.surv.l50    .   22.48951866        1      0
+                              bmt.quota.prop    .             1        0      0
+                                     hr.2026    .             0        0      0
+                                     hr.2027    .             0        0      0
+                                     hr.2028    .             0        0      0
+                             bmt.cons.step.1    .           0.5        0      0
+                             bmt.cons.step.2    .           0.5        0      0
+                              lln.quota.prop    .             1        0      0
+                             lln.cons.step.1    .           0.5        0      0
+                             lln.cons.step.2    .           0.5        0      0
+                                   fish.bbin    .  827.74939629        1      0
+                              fish.mat.alpha    .    0.04303816        1      0
+                                fish.mat.l50    .   12.01516573        1      0
+                          fish.rec.proj.2026    .             1        0      0
+                          fish.rec.proj.2027    .             1        0      0
+                          fish.rec.proj.2028    .             1        0      0
+                               fish.rec.1995    .    1.40279872        1      0
+                               fish.rec.1996    .    3.96043849        1      0
+                               fish.rec.1997    .    3.98680917        1      0
+                               fish.rec.1998    .    3.89330076        1      0
+                               fish.rec.1999    .    3.89423063        1      0
+                               fish.rec.2000    .    6.28423118        1      0
+                               fish.rec.2001    .    0.25977377        1      0
+                               fish.rec.2002    .    3.05020036        1      0
+                               fish.rec.2003    .    2.23431547        1      0
+                               fish.rec.2004    .    5.15951901        1      0
+                               fish.rec.2005    .    3.20352283        1      0
+                               fish.rec.2006    .    5.67679333        1      0
+                               fish.rec.2007    .     5.6544791        1      0
+                               fish.rec.2008    .    4.10933853        1      0
+                               fish.rec.2009    .   11.82224507        1      0
+                               fish.rec.2010    .    2.21137481        1      0
+                               fish.rec.2011    .    8.46934747        1      0
+                               fish.rec.2012    .    1.67045537        1      0
+                               fish.rec.2013    .    2.03626586        1      0
+                               fish.rec.2014    .    3.67293586        1      0
+                               fish.rec.2015    .    4.60988142        1      0
+                               fish.rec.2016    .    2.98619327        1      0
+                               fish.rec.2017    .    1.22795384        1      0
+                               fish.rec.2018    .   11.63346835        1      0
+                               fish.rec.2019    .    4.21229328        1      0
+                               fish.rec.2020    .    2.50346903        1      0
+                               fish.rec.2021    .    3.18379014        1      0
+                               fish.rec.2022    .    1.98698592        1      0
+                               fish.rec.2023    .   12.57183946        1      0
+                               fish.rec.2024    .    3.98455738        1      0
+                               fish.rec.2025    .    4.64950101        1      0
+                             fish.rec.scalar    .          1000        0      0
+         cdist_sumofsquares_bmt_ldist_weight    .    2.45963276        0      0
+         cdist_sumofsquares_lln_ldist_weight    . 4103.32941201        0      0
+       cdist_sumofsquares_surv_aldist_weight    .    1.07709574        0      0
+        cdist_sumofsquares_surv_ldist_weight    .    0.47175434        0      0
+         cdist_sumofsquares_surv_matp_weight    .    0.55879933        0      0
+                               project_years    .             0        0      0
+ lower   upper parscale                           source
+    NA      NA       NA                         g3a_time
+    60 1.5e+02       90              g3a_renewal_vonb_t0
+  0.04 6.0e-01     0.56              g3a_renewal_vonb_t0
+    -2 5.0e-01      2.5              g3a_renewal_vonb_t0
+    NA      NA       NA            g3a_renewal_len_dnorm
+    10 1.0e+05    99990            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+  0.01     1.5     1.49            g3a_renewal_initabund
+    NA      NA       NA            g3a_renewal_initabund
+   0.1     5.0      4.9              g3a_mature_constant
+     1 1.2e+01       11              g3a_mature_constant
+    NA      NA       NA               g3a_renewal_wgt_wl
+    NA      NA       NA               g3a_renewal_wgt_wl
+    NA      NA       NA        g3l_abundancedistribution
+    NA      NA       NA   g3l_distribution_surveyindices
+    NA      NA       NA        g3l_abundancedistribution
+    NA      NA       NA   g3l_distribution_surveyindices
+    NA      NA       NA        g3l_abundancedistribution
+    NA      NA       NA   g3l_distribution_surveyindices
+    NA      NA       NA                g3a_report_detail
+  0.01     2.0     1.99                      g3a_predate
+    12 1.0e+02       88                      g3a_predate
+  0.01     2.0     1.99                      g3a_predate
+    12 1.0e+02       88                      g3a_predate
+  0.01     2.0     1.99                      g3a_predate
+    12 1.0e+02       88                      g3a_predate
+    NA      NA       NA g3a_predate_catchability_project
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA g3a_predate_catchability_project
+    NA      NA       NA g3a_predate_catchability_project
+    NA      NA       NA g3a_predate_catchability_project
+    NA      NA       NA g3a_predate_catchability_project
+    NA      NA       NA g3a_predate_catchability_project
+     1 1.0e+03      999             g3a_grow_impl_bbinom
+  0.01     1.0     0.99              g3a_mature_constant
+    12 1.0e+02       88              g3a_mature_constant
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+  0.01 5.0e+01    49.99                               NA
+    NA      NA       NA                               NA
+    NA      NA       NA            g3l_catchdistribution
+    NA      NA       NA            g3l_catchdistribution
+    NA      NA       NA            g3l_catchdistribution
+    NA      NA       NA            g3l_catchdistribution
+    NA      NA       NA            g3l_catchdistribution
+    NA      NA       NA                         g3a_time

@@ -1,0 +1,12 @@
+                                                                     .id group
+                                                               bmt_ldist   bmt
+                                                               lln_ldist   lln
+ surv_len30SI.surv_len10SI.surv_len50SI.surv_aldist.surv_matp.surv_ldist  surv
+ bmt_ldist lln_ldist surv_aldist surv_ldist surv_len10SI surv_len30SI
+         1         1           1  0.9999996    0.9999991     1.000001
+         1         1           1  0.9999997    1.0000006     1.000001
+         1 0.9999999           1          1            1            1
+ surv_len50SI surv_matp
+    0.9999999 0.9999999
+    1.0000003 0.9999996
+            1         1
