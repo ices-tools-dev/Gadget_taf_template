@@ -14,7 +14,7 @@ fit can be checked against the simulated truth (`boot/data/g3_data_truth.csv`).
 
 ``` mermaid
 flowchart TD
-  A[("<b>boot/initial/data</b><br/>g3_data (CSV), model.R (model definitions),<br/>maturity, reference points, TAC, stock info")]
+  A[("<b>boot/initial/data</b><br/>g3_data (CSV), model.R (model definitions),<br/>reference points, TAC, stock info")]
   B[("<b>boot/data</b>")]
   C[("<b>data</b><br/>g3_data.rds, model.R, catch, survey index")]
   D[("<b>model</b><br/>iterative reweighting, fit, retrospective,<br/>leave-one-out, jitter, forecast")]
@@ -122,9 +122,9 @@ that calls it.
   catch and F at age, and the yearly recruitment, SSB, total biomass, catch
   and Fbar, from the model's detailed report, summed over the stocks. The
   model is length based, so F at age is `-log(1 - C/N)` from catch and
-  numbers at age. SSB uses the maturity ogive by length in
-  `boot/data/maturity.csv`, or, in a model with a mature stock (`mat` in the
-  list of stocks), the biomass of the mature stock.
+  numbers at age. SSB is the biomass of the mature stock (`mat` in the list
+  of stocks), or, in a single stock model, uses the maturity ogive by length
+  in `boot/data/maturity.csv`.
 
 `model.R` lists the commercial fleets (`fleets`), each of which needs a
 `<fleet>_landings.csv`, and the surveys (`surveys`). A survey takes a nominal
@@ -184,7 +184,7 @@ flowchart TD
   C[("<b>boot/data/g3_config/</b>params.csv<br/>(optional starting values)")]
   S1("model_assessment_G3.R")
   M1[("<b>model/assessment</b><br/>params, fit, retro_fit,<br/>iterative/, retro/")]
-  R[("<b>boot/data</b><br/>reference_points.csv, tac.csv, maturity.csv")]
+  R[("<b>boot/data</b><br/>reference_points.csv, tac.csv,<br/>maturity.csv (single stock)")]
   S2("model_forecast_G3.R")
   M2[("<b>model/forecast</b><br/>forecast, forecast_F_range")]
   A --> S1
@@ -278,8 +278,11 @@ writes the stock summary, retrospective and input plots and rounded tables.
    the stock's known size, lower them.
 3. Edit `utilities_model_G3.R` if the stock actions or likelihood
    components need custom actions.
-4. Replace `maturity.csv`, `reference_points.csv`, `tac.csv` and
-   `stock_info.csv`.
+4. Replace `reference_points.csv`, `tac.csv` and `stock_info.csv`. A
+   single stock model also needs `maturity.csv`, the maturity ogive by
+   length for SSB, `1 / (1 + exp(-mat_alpha * (length - mat_l50)))`: one
+   row with columns `mat_l50` and `mat_alpha`, and an entry in
+   `boot/DATA.bib`.
 5. In `model_forecast_G3.R`, check `rec.years`, `share.years` (with several
    commercial fleets) and the intermediate-year assumption, and set `nosim`
    to 1000 for advice.

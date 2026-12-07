@@ -3,7 +3,8 @@
 # Before:
 #   data/g3_data.rds, data/model.R
 #   model/assessment/params.rds
-#   boot/data/reference_points.csv, tac.csv, maturity.csv
+#   boot/data/reference_points.csv, tac.csv, maturity.csv (only without a
+#   mature stock)
 # After:
 #   model/forecast/forecast.rds
 #   model/forecast/forecast_F_range.rds
@@ -52,12 +53,12 @@ rec.years <- (base.yr - 10):(base.yr - 1)
 # fleets: each keeps its share of the landings in these years
 share.years <- base.yr
 
-# load reference points, TAC and maturity
+# load reference points, TAC and, without a mature stock, the maturity ogive
 refpts <- read.taf(taf.data.path("reference_points.csv"))
 for (rp in names(refpts)) assign(rp, refpts[[rp]])
 TAC <- read.taf(taf.data.path("tac.csv"))
 TAC <- TAC$TAC[TAC$Year == int.yr]
-mat <- read.taf(taf.data.path("maturity.csv"))
+mat <- if (is.null(stocks$mat)) read.taf(taf.data.path("maturity.csv"))
 
 # ====================================================================
 # Projection model

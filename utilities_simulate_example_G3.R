@@ -6,7 +6,7 @@
 
 # Before: boot/initial/data/model.R (model definitions),
 #         utilities_model_G3.R
-# After:  boot/initial/data/g3_data/*.csv, boot/initial/data/maturity.csv,
+# After:  boot/initial/data/g3_data/*.csv,
 #         boot/initial/data/g3_data_truth.csv (the simulated stock, to compare
 #         the fit with)
 
@@ -184,12 +184,8 @@ for (g in seq_len(length(si_breaks) - 1)) {
             row.names = FALSE)
 }
 
-# Maturity ogive by length, for SSB in a single stock model
-mat <- data.frame(mat_l50 = 55, mat_alpha = 0.2)
-write.csv(mat, "boot/initial/data/maturity.csv", row.names = FALSE)
-
 # The simulated stock: recruitment, SSB, total biomass, catch and Fbar
-truth_summary <- util_model_summary(r, mat$mat_l50, mat$mat_alpha)
+truth_summary <- util_model_summary(r)
 write.csv(signif(truth_summary, 6), "boot/initial/data/g3_data_truth.csv",
           row.names = FALSE)
 print(truth_summary)

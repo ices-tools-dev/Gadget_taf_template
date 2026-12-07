@@ -1,7 +1,8 @@
 ## Extract results of interest, write TAF output tables
 
 ## Before: model/assessment/params.rds, fit.rds, retro_fit.rds,
-##         data/g3_data.rds, data/model.R, boot/data/maturity.csv
+##         data/g3_data.rds, data/model.R, boot/data/maturity.csv (only
+##         without a mature stock)
 ## After: csv tables of assessment output in output/assessment
 
 library(TAF)
@@ -17,7 +18,8 @@ data <- readRDS("data/g3_data.rds")
 params <- readRDS("model/assessment/params.rds")
 fit <- readRDS("model/assessment/fit.rds")
 retro_fit <- readRDS("model/assessment/retro_fit.rds")
-mat <- read.taf(taf.data.path("maturity.csv"))
+# Maturity ogive by length, for SSB in a model without a mature stock
+mat <- if (is.null(stocks$mat)) read.taf(taf.data.path("maturity.csv"))
 end_year <- g3_end_year(data)
 
 # Rerun the fitted model for its detailed report

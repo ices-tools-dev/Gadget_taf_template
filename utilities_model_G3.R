@@ -383,11 +383,17 @@ util_model_build <- function(d, end_year, params = NULL,
 #   rec  numbers recruited in the year
 # Matrices with years in rows and ages in columns
 #
-# mat_l50, mat_alpha: maturity ogive by length, 1 / (1 + exp(-alpha (l - l50)))
+# mat_l50, mat_alpha: maturity ogive by length, 1 / (1 + exp(-alpha (l - l50))),
+#   for a model without a mature stock (boot/data/maturity.csv)
 # env: where data/model.R was sourced; by default the caller
-util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
+util_model_atage <- function(r, mat_l50 = NULL, mat_alpha = NULL,
+                             env = parent.frame()) {
   m <- util_model_def(env)
   mature <- m$stocks[["mat"]]$name  # NULL without a mature stock
+  if (is.null(mature) && (is.null(mat_l50) || is.null(mat_alpha))) {
+    stop("A model without a mature stock (stocks$mat) needs the maturity ",
+         "ogive by length (boot/data/maturity.csv)")
+  }
   comm <- names(m$fleets)
   stocks <- sub("^dstart_(.*)__num$", "\\1",
                 grep("^dstart_.*__num$", names(r), value = TRUE))
@@ -480,7 +486,8 @@ util_model_atage <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
 # Yearly summary from a model report: recruitment (numbers recruited in the
 # year), SSB and total biomass (start of the year, tonnes), catch (tonnes) and
 # Fbar over the Fbar ages of the model definitions
-util_model_summary <- function(r, mat_l50, mat_alpha, env = parent.frame()) {
+util_model_summary <- function(r, mat_l50 = NULL, mat_alpha = NULL,
+                               env = parent.frame()) {
   fbar_ages <- util_fbar_ages(env)
   a <- util_model_atage(r, mat_l50, mat_alpha, env)
   data.frame(

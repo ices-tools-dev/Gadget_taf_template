@@ -40,8 +40,8 @@ stocks <- list(
     g3s_age(3L, 12L)
 )
 
-# A single stock of the species, with maturity by length from
-# boot/data/maturity.csv
+# A single stock of the species. SSB then uses a maturity ogive by length,
+# from boot/initial/data/maturity.csv (see the README)
 # stocks <- list(
 #   fish = g3_stock(c(species = "fish"), seq(10, 100, 4)) |>
 #     g3s_livesonareas(area) |>
