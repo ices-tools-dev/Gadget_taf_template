@@ -63,6 +63,7 @@ install.packages(deps(installed = FALSE),
                            "https://ices-tools-prod.r-universe.dev",
                            "https://flr.r-universe.dev",
                            "https://cloud.r-project.org"))
+clean.data(force = TRUE)  # remove boot/data, so no stale data files remain
 taf.boot()
 source.all()
 ```
